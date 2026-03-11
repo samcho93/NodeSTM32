@@ -1,0 +1,74 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- === Base Colors === -->
+    <Color x:Key="BgPrimary">#F5F5FA</Color>
+    <Color x:Key="BgSecondary">#EAEAF0</Color>
+    <Color x:Key="BgTertiary">#DDDDE8</Color>
+    <Color x:Key="BgHover">#D0D0E0</Color>
+    <Color x:Key="TextPrimary">#1A1A2E</Color>
+    <Color x:Key="TextSecondary">#4A4A6A</Color>
+    <Color x:Key="TextMuted">#8080A0</Color>
+    <Color x:Key="AccentBlue">#2070D0</Color>
+    <Color x:Key="AccentGreen">#18A050</Color>
+    <Color x:Key="AccentRed">#D03050</Color>
+    <Color x:Key="AccentOrange">#D08020</Color>
+    <Color x:Key="BorderColor">#B0B0C8</Color>
+
+    <!-- === Base Brushes === -->
+    <SolidColorBrush x:Key="BgPrimaryBrush" Color="{StaticResource BgPrimary}"/>
+    <SolidColorBrush x:Key="BgSecondaryBrush" Color="{StaticResource BgSecondary}"/>
+    <SolidColorBrush x:Key="BgTertiaryBrush" Color="{StaticResource BgTertiary}"/>
+    <SolidColorBrush x:Key="BgHoverBrush" Color="{StaticResource BgHover}"/>
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimary}"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondary}"/>
+    <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMuted}"/>
+    <SolidColorBrush x:Key="AccentBlueBrush" Color="{StaticResource AccentBlue}"/>
+    <SolidColorBrush x:Key="AccentGreenBrush" Color="{StaticResource AccentGreen}"/>
+    <SolidColorBrush x:Key="AccentRedBrush" Color="{StaticResource AccentRed}"/>
+    <SolidColorBrush x:Key="AccentOrangeBrush" Color="{StaticResource AccentOrange}"/>
+    <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}"/>
+
+    <!-- === Node / Editor Specific === -->
+    <SolidColorBrush x:Key="EditorBgBrush" Color="#E8E8F0"/>
+    <SolidColorBrush x:Key="NodePreviewBgBrush" Color="#E0E0EA"/>
+    <SolidColorBrush x:Key="NodePreviewDarkBgBrush" Color="#D0D0E0"/>
+    <SolidColorBrush x:Key="NodeTerminalBgBrush" Color="#F0F0F8"/>
+    <SolidColorBrush x:Key="NodeBadgeBgBrush" Color="#C8C8DA"/>
+    <SolidColorBrush x:Key="NodeSubtitleBrush" Color="#5A5A7A"/>
+    <SolidColorBrush x:Key="CodeEditorBgBrush" Color="#FAFAFE"/>
+    <SolidColorBrush x:Key="CodeEditorFgBrush" Color="#206030"/>
+    <SolidColorBrush x:Key="ConnectionBrush" Color="#774466AA"/>
+    <SolidColorBrush x:Key="PendingConnectionBrush" Color="#995577BB"/>
+
+    <!-- ComboBox Popup -->
+    <SolidColorBrush x:Key="PopupBgBrush" Color="#F0F0F8"/>
+    <SolidColorBrush x:Key="PopupBorderBrush" Color="#A0A0C0"/>
+    <SolidColorBrush x:Key="ComboItemHighlightBrush" Color="#D8D8E8"/>
+    <SolidColorBrush x:Key="ComboItemSelectedBrush" Color="#B0C8E8"/>
+
+    <!-- Button Accent Backgrounds -->
+    <SolidColorBrush x:Key="AccentBtnBgBrush" Color="#C0D8F0"/>
+    <SolidColorBrush x:Key="SuccessBtnBgBrush" Color="#C0E8D0"/>
+    <SolidColorBrush x:Key="DangerBtnBgBrush" Color="#F0C0C8"/>
+
+    <!-- Nodify Node Body -->
+    <SolidColorBrush x:Key="NodeBodyBrush" Color="#F0F0F8"/>
+    <SolidColorBrush x:Key="NodeBodyBorderBrush" Color="#B8B8D0"/>
+    <sys:Double x:Key="NodeHeaderOpacity">0.85</sys:Double>
+
+    <!-- Port (Connector) Colors -->
+    <SolidColorBrush x:Key="PortTextBrush" Color="#2A2A4A"/>
+    <SolidColorBrush x:Key="PortInputDotBrush" Color="#10883E"/>
+    <SolidColorBrush x:Key="PortOutputDotBrush" Color="#C07018"/>
+
+    <!-- Menu popup system color overrides (라이트 테마 메뉴 가독성) -->
+    <SolidColorBrush x:Key="{x:Static SystemColors.MenuBrushKey}" Color="#F0F0F8"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.MenuTextBrushKey}" Color="#1A1A2E"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#B0C8E8"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#1A1A2E"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.MenuHighlightBrushKey}" Color="#B0C8E8"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.MenuBarBrushKey}" Color="#EAEAF0"/>
+
+</ResourceDictionary>

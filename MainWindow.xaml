@@ -1,0 +1,1511 @@
+<Window x:Class="NodeSTM32.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:nodify="https://miroiu.github.io/nodify"
+        xmlns:vm="clr-namespace:NodeSTM32.ViewModels"
+        xmlns:conv="clr-namespace:NodeSTM32.Converters"
+        Title="NodeSTM32 - STM32 노드 기반 펌웨어 시뮬레이터"
+        Width="1400" Height="900"
+        WindowState="Normal"
+        Background="{DynamicResource BgPrimaryBrush}">
+
+    <Window.DataContext>
+        <vm:MainViewModel/>
+    </Window.DataContext>
+
+    <Window.Resources>
+        <conv:ColorStringToBrushConverter x:Key="ColorToBrush"/>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+        <conv:InverseBoolToVisibilityConverter x:Key="InvBoolToVis"/>
+        <conv:StringMatchToVisibilityConverter x:Key="StrMatchToVis"/>
+        <conv:SignalValueToBrushConverter x:Key="SignalToBrush"/>
+        <conv:StringNotEmptyToVisibilityConverter x:Key="StrNotEmptyToVis"/>
+
+        <!-- Shared connector templates -->
+        <DataTemplate x:Key="InputConnectorTemplate">
+            <nodify:NodeInput Header="{Binding Title}"
+                              Anchor="{Binding Anchor, Mode=OneWayToSource}"
+                              IsConnected="{Binding IsConnected}"
+                              BorderBrush="{Binding SignalValue, Converter={StaticResource SignalToBrush}, ConverterParameter=input}"/>
+        </DataTemplate>
+
+        <DataTemplate x:Key="OutputConnectorTemplate">
+            <nodify:NodeOutput Header="{Binding Title}"
+                               Anchor="{Binding Anchor, Mode=OneWayToSource}"
+                               IsConnected="{Binding IsConnected}"
+                               BorderBrush="{Binding SignalValue, Converter={StaticResource SignalToBrush}, ConverterParameter=output}"/>
+        </DataTemplate>
+
+        <!-- Connection template -->
+        <DataTemplate x:Key="ConnectionTemplate">
+            <nodify:LineConnection Source="{Binding Source.Anchor}"
+                                   Target="{Binding Target.Anchor}"
+                                   Stroke="{DynamicResource ConnectionBrush}" StrokeThickness="2"/>
+        </DataTemplate>
+
+        <!-- Pending connection template -->
+        <DataTemplate x:Key="PendingConnectionTemplate">
+            <nodify:PendingConnection StartedCommand="{Binding StartCommand}"
+                                      CompletedCommand="{Binding FinishCommand}"
+                                      Stroke="{DynamicResource PendingConnectionBrush}" StrokeThickness="2"
+                                      StrokeDashArray="4 2"/>
+        </DataTemplate>
+
+        <!-- ItemContainer style (shared) -->
+        <Style x:Key="NodeContainerStyle" TargetType="{x:Type nodify:ItemContainer}">
+            <Setter Property="Location" Value="{Binding Location, Mode=TwoWay}"/>
+            <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
+        </Style>
+
+        <!-- Node action button style (X, ?) -->
+        <Style x:Key="NodeActionBtn" TargetType="Button">
+            <Setter Property="Width" Value="16"/>
+            <Setter Property="Height" Value="16"/>
+            <Setter Property="FontSize" Value="9"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="1,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                CornerRadius="2" Width="{TemplateBinding Width}" Height="{TemplateBinding Height}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#50FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Shared Node Header Template with [?] and [X] buttons -->
+        <DataTemplate x:Key="NodeHeaderTemplate">
+            <DockPanel MinWidth="80">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
+                    <Button Content="?" Style="{StaticResource NodeActionBtn}" Foreground="{DynamicResource AccentBlueBrush}">
+                        <Button.ToolTip>
+                            <ToolTip MaxWidth="280">
+                                <TextBlock Text="{Binding HelpText}" TextWrapping="Wrap" FontSize="11"/>
+                            </ToolTip>
+                        </Button.ToolTip>
+                    </Button>
+                    <Button Content="X" Style="{StaticResource NodeActionBtn}" Foreground="{DynamicResource AccentRedBrush}"
+                            Command="{Binding DataContext.DeleteNodeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                            CommandParameter="{Binding}"/>
+                </StackPanel>
+                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold" FontSize="12"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+        </DataTemplate>
+
+        <!-- STM32 Node Template -->
+        <DataTemplate DataType="{x:Type vm:STM32NodeViewModel}">
+            <nodify:Node Header="{Binding}"
+                         HeaderTemplate="{StaticResource NodeHeaderTemplate}"
+                         HeaderBrush="{Binding HeaderBrush}"
+                         Input="{Binding Input}"
+                         Output="{Binding Output}"
+                         InputConnectorTemplate="{StaticResource InputConnectorTemplate}"
+                         OutputConnectorTemplate="{StaticResource OutputConnectorTemplate}">
+                <StackPanel Margin="4" MinWidth="140">
+                    <TextBlock Text="{Binding Subtitle}" Foreground="{DynamicResource NodeSubtitleBrush}" FontSize="10"/>
+                    <TextBlock Text="{Binding MemoryDisplay}" Foreground="{DynamicResource TextMutedBrush}" FontSize="9" Margin="0,2,0,0"/>
+                    <TextBlock Text="{Binding ClockDisplay}" Foreground="{DynamicResource AccentOrangeBrush}" FontSize="9" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                    <ItemsControl ItemsSource="{Binding PeripheralBadges}" Margin="0,4,0,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{DynamicResource NodeBadgeBgBrush}" CornerRadius="2" Padding="3,1" Margin="1">
+                                    <TextBlock Text="{Binding}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="8"/>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </nodify:Node>
+        </DataTemplate>
+
+        <!-- Peripheral Node Template (with preview) -->
+        <DataTemplate DataType="{x:Type vm:PeripheralNodeViewModel}">
+            <nodify:Node Header="{Binding}"
+                         HeaderTemplate="{StaticResource NodeHeaderTemplate}"
+                         HeaderBrush="{Binding HeaderBrush}"
+                         Input="{Binding Input}"
+                         Output="{Binding Output}"
+                         InputConnectorTemplate="{StaticResource InputConnectorTemplate}"
+                         OutputConnectorTemplate="{StaticResource OutputConnectorTemplate}">
+                <StackPanel Margin="4" MinWidth="110">
+                    <TextBlock Text="{Binding Subtitle}" Foreground="{DynamicResource NodeSubtitleBrush}" FontSize="10"
+                               TextWrapping="Wrap" MaxWidth="170"/>
+
+                    <!-- LED Preview -->
+                    <Grid Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=led}"
+                          Margin="0,4,0,0" HorizontalAlignment="Center">
+                        <Ellipse Width="24" Height="24" Fill="{Binding LedBrush}" Opacity="0.3"/>
+                        <Ellipse Width="24" Height="24" Fill="{Binding LedBrush}"
+                                 Visibility="{Binding IsLedOn, Converter={StaticResource BoolToVis}}"/>
+                        <Ellipse Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Ellipse.Fill>
+                                <RadialGradientBrush>
+                                    <GradientStop Color="#80FFFFFF" Offset="0"/>
+                                    <GradientStop Color="#00FFFFFF" Offset="1"/>
+                                </RadialGradientBrush>
+                            </Ellipse.Fill>
+                        </Ellipse>
+                    </Grid>
+
+                    <!-- FND / 7-Segment Preview -->
+                    <Border Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=fnd}"
+                            Background="{DynamicResource CodeEditorBgBrush}" CornerRadius="2" Padding="4,2" Margin="0,4,0,0"
+                            HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding FndValue}" Foreground="#FF2020" FontFamily="Consolas"
+                                   FontSize="18" FontWeight="Bold" HorizontalAlignment="Center"/>
+                    </Border>
+
+                    <!-- Display/LCD Preview -->
+                    <Border Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=display}"
+                            Background="#0A2A0A" CornerRadius="2" Padding="4,3" Margin="0,4,0,0"
+                            BorderBrush="#305030" BorderThickness="1" MinWidth="100">
+                        <StackPanel>
+                            <TextBlock Text="{Binding DisplayResolution}" Foreground="#407040" FontSize="8"
+                                       HorizontalAlignment="Right" Margin="0,0,0,1"/>
+                            <TextBlock Text="{Binding DisplayLine1}" Foreground="#40FF40" FontFamily="Consolas"
+                                       FontSize="10" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding DisplayLine2}" Foreground="#40FF40" FontFamily="Consolas"
+                                       FontSize="10" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding DisplayLine3}" Foreground="#40FF40" FontFamily="Consolas"
+                                       FontSize="10" TextTrimming="CharacterEllipsis"
+                                       Visibility="{Binding DisplayLine3, Converter={StaticResource StrNotEmptyToVis}}"/>
+                            <TextBlock Text="{Binding DisplayLine4}" Foreground="#40FF40" FontFamily="Consolas"
+                                       FontSize="10" TextTrimming="CharacterEllipsis"
+                                       Visibility="{Binding DisplayLine4, Converter={StaticResource StrNotEmptyToVis}}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Motor Preview -->
+                    <StackPanel Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=motor}"
+                                Margin="0,4,0,0" HorizontalAlignment="Center">
+                        <Canvas Width="32" Height="32" HorizontalAlignment="Center">
+                            <Ellipse Width="30" Height="30" Stroke="#808080" StrokeThickness="2" Canvas.Left="1" Canvas.Top="1"/>
+                            <Line X1="16" Y1="16" X2="16" Y2="3" Stroke="#FFAA4A" StrokeThickness="2">
+                                <Line.RenderTransform>
+                                    <RotateTransform Angle="{Binding MotorAngle}" CenterX="16" CenterY="16"/>
+                                </Line.RenderTransform>
+                            </Line>
+                            <Ellipse Width="6" Height="6" Fill="#FFAA4A" Canvas.Left="13" Canvas.Top="13"/>
+                        </Canvas>
+                        <TextBlock Text="{Binding MotorStatus}" Foreground="{DynamicResource AccentOrangeBrush}" FontSize="9"
+                                   HorizontalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- Servo Preview -->
+                    <StackPanel Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=servo}"
+                                Margin="0,4,0,0" HorizontalAlignment="Center">
+                        <Canvas Width="40" Height="24" HorizontalAlignment="Center">
+                            <Path Data="M5,22 A17,17 0 0 1 35,22" Stroke="#606060" StrokeThickness="2"/>
+                            <Line X1="20" Y1="22" X2="20" Y2="5" Stroke="#4AFF8A" StrokeThickness="2">
+                                <Line.RenderTransform>
+                                    <RotateTransform Angle="{Binding ServoAngle}" CenterX="20" CenterY="22"/>
+                                </Line.RenderTransform>
+                            </Line>
+                        </Canvas>
+                        <TextBlock Foreground="{DynamicResource AccentGreenBrush}" FontSize="9" HorizontalAlignment="Center">
+                            <TextBlock.Text>
+                                <Binding Path="ServoAngle" StringFormat="{}{0:F0}°"/>
+                            </TextBlock.Text>
+                        </TextBlock>
+                    </StackPanel>
+
+                    <!-- Stepper Preview -->
+                    <StackPanel Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=stepper}"
+                                Margin="0,4,0,0" HorizontalAlignment="Center">
+                        <Canvas Width="32" Height="32" HorizontalAlignment="Center">
+                            <Ellipse Width="30" Height="30" Stroke="#808080" StrokeThickness="2" Canvas.Left="1" Canvas.Top="1"/>
+                            <Rectangle Width="2" Height="12" Fill="#4A9EFF" Canvas.Left="15" Canvas.Top="3">
+                                <Rectangle.RenderTransform>
+                                    <RotateTransform Angle="{Binding MotorAngle}" CenterX="1" CenterY="13"/>
+                                </Rectangle.RenderTransform>
+                            </Rectangle>
+                        </Canvas>
+                        <TextBlock Text="{Binding MotorStatus}" Foreground="{DynamicResource AccentBlueBrush}" FontSize="9"
+                                   HorizontalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- Motor Driver Preview (L298N 등) -->
+                    <StackPanel Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=motor_driver}"
+                                Margin="0,4,0,0" HorizontalAlignment="Center">
+                        <Border BorderBrush="#808080" BorderThickness="1" CornerRadius="3" Padding="4,2">
+                            <Canvas Width="28" Height="20" HorizontalAlignment="Center">
+                                <Rectangle Width="28" Height="20" Fill="#333333" RadiusX="2" RadiusY="2"/>
+                                <Rectangle Width="6" Height="3" Fill="#FFAA4A" Canvas.Left="2" Canvas.Top="4"/>
+                                <Rectangle Width="6" Height="3" Fill="#FFAA4A" Canvas.Left="2" Canvas.Top="12"/>
+                                <Rectangle Width="6" Height="3" Fill="#4A9EFF" Canvas.Left="20" Canvas.Top="4"/>
+                                <Rectangle Width="6" Height="3" Fill="#4A9EFF" Canvas.Left="20" Canvas.Top="12"/>
+                                <TextBlock Text="H" Foreground="#FFFFFF" FontSize="8" FontWeight="Bold" Canvas.Left="11" Canvas.Top="4"/>
+                            </Canvas>
+                        </Border>
+                        <TextBlock Text="{Binding MotorStatus}" Foreground="{DynamicResource AccentOrangeBrush}" FontSize="9"
+                                   HorizontalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- Switch Preview (클릭으로 ON/OFF 토글) -->
+                    <Button Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=switch}"
+                            Command="{Binding ToggleSwitchCommand}" Cursor="Hand"
+                            Margin="0,4,0,0" HorizontalAlignment="Center"
+                            Background="Transparent" BorderThickness="0" Padding="0">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="16" Height="16" CornerRadius="2" BorderBrush="#808080" BorderThickness="1">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="#404040"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SwitchState}" Value="True">
+                                                <Setter Property="Background" Value="#4AFF8A"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                            </Border>
+                            <TextBlock Foreground="{DynamicResource NodeSubtitleBrush}" FontSize="10" Margin="4,0,0,0" VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="OFF"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SwitchState}" Value="True">
+                                                <Setter Property="Text" Value="ON"/>
+                                                <Setter Property="Foreground" Value="#4AFF8A"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </Button>
+
+                    <!-- DIP Switch Preview (4-bit 개별 토글) -->
+                    <StackPanel Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=dip_switch}"
+                                Margin="0,4,0,0" HorizontalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <!-- Bit 0 -->
+                            <Button Command="{Binding ToggleDip0Command}" Cursor="Hand"
+                                    Background="Transparent" BorderThickness="0" Padding="0" Margin="1,0">
+                                <Border Width="14" Height="22" CornerRadius="2" BorderBrush="#808080" BorderThickness="1">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="#404040"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding DipBit0}" Value="True">
+                                                    <Setter Property="Background" Value="#4AFF8A"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="0" FontSize="8" Foreground="White"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                            </Button>
+                            <!-- Bit 1 -->
+                            <Button Command="{Binding ToggleDip1Command}" Cursor="Hand"
+                                    Background="Transparent" BorderThickness="0" Padding="0" Margin="1,0">
+                                <Border Width="14" Height="22" CornerRadius="2" BorderBrush="#808080" BorderThickness="1">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="#404040"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding DipBit1}" Value="True">
+                                                    <Setter Property="Background" Value="#4AFF8A"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="1" FontSize="8" Foreground="White"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                            </Button>
+                            <!-- Bit 2 -->
+                            <Button Command="{Binding ToggleDip2Command}" Cursor="Hand"
+                                    Background="Transparent" BorderThickness="0" Padding="0" Margin="1,0">
+                                <Border Width="14" Height="22" CornerRadius="2" BorderBrush="#808080" BorderThickness="1">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="#404040"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding DipBit2}" Value="True">
+                                                    <Setter Property="Background" Value="#4AFF8A"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="2" FontSize="8" Foreground="White"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                            </Button>
+                            <!-- Bit 3 -->
+                            <Button Command="{Binding ToggleDip3Command}" Cursor="Hand"
+                                    Background="Transparent" BorderThickness="0" Padding="0" Margin="1,0">
+                                <Border Width="14" Height="22" CornerRadius="2" BorderBrush="#808080" BorderThickness="1">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="#404040"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding DipBit3}" Value="True">
+                                                    <Setter Property="Background" Value="#4AFF8A"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="3" FontSize="8" Foreground="White"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock FontSize="9" Foreground="{DynamicResource AccentBlueBrush}"
+                                   HorizontalAlignment="Center" Margin="0,2,0,0">
+                            <TextBlock.Text>
+                                <MultiBinding StringFormat="0x{0:X1} ({0})">
+                                    <Binding Path="DipValue"/>
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
+                    </StackPanel>
+
+                    <!-- 4x4 Keypad Preview -->
+                    <StackPanel Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=keypad}"
+                                Margin="0,4,0,0" HorizontalAlignment="Center">
+                        <UniformGrid Rows="4" Columns="4" Width="72" Height="72">
+                            <!-- Row 0 -->
+                            <Button Content="1" FontSize="8" Padding="0" Margin="1" Background="#505050" Foreground="White" BorderThickness="1" BorderBrush="#707070" Cursor="Hand"
+                                    Command="{Binding KeypadPressCommand}" CommandParameter="0,0"/>
+                            <Button Content="2" FontSize="8" Padding="0" Margin="1" Background="#505050" Foreground="White" BorderThickness="1" BorderBrush="#707070" Cursor="Hand"
+                                    Command="{Binding KeypadPressCommand}" CommandParameter="0,1"/>
+                            <Button Content="3" FontSize="8" Padding="0" Margin="1" Background="#505050" Foreground="White" BorderThickness="1" BorderBrush="#707070" Cursor="Hand"
+                                    Command="{Binding KeypadPressCommand}" CommandParameter="0,2"/>
+                            <Button Content="A" FontSize="8" Padding="0" Margin="1" Background="#505050" Foreground="#FF8844" BorderThickness="1" BorderBrush="#707070" Cursor="Hand"
+                                    Command="{Binding KeypadPressCommand}" CommandParameter="0,3"/>
+                            <!-- Row 1 -->
+                            <Button Content="4" FontSize="8" Padding="0" Margin="1" Background="#505050" Foreground="White" BorderThickness="1" BorderBrush="#707070" Cursor="Hand"
+                                    Command="{Binding KeypadPressCommand}" CommandParameter="1,0"/>
+                            <Button Content="5" FontSize="8" Padding="0" Margin="1" Background="#505050" Foreground="White" BorderThickness="1" BorderBrush="#707070" Cursor="Hand"
+                                    Command="{Binding KeypadPressCommand}" CommandParameter="1,1"/>
+                            <Button Content="6" FontSize="8" Padding="0" Margin="1" Background="#505050" Foreground="White" BorderThickness="1" BorderBrush="#707070" Cursor="Hand"
+                                    Command="{Binding KeypadPressCommand}" CommandParameter="1,2"/>
+                            <Button Content="B" FontSize="8" Padding="0" Margin="1" Background="#505050" Foreground="#FF8844" BorderThickness="1" BorderBrush="#707070" Cursor="Hand"
+                                    Command="{Binding KeypadPressCommand}" CommandParameter="1,3"/>
+                            <!-- Row 2 -->
+                            <Button Content="7" FontSize="8" Padding="0" Margin="1" Background="#505050" Foreground="White" BorderThickness="1" BorderBrush="#707070" Cursor="Hand"
+                                    Command="{Binding KeypadPressCommand}" CommandParameter="2,0"/>
+                            <Button Content="8" FontSize="8" Padding="0" Margin="1" Background="#505050" Foreground="White" BorderThickness="1" BorderBrush="#707070" Cursor="Hand"
+                                    Command="{Binding KeypadPressCommand}" CommandParameter="2,1"/>
+                            <Button Content="9" FontSize="8" Padding="0" Margin="1" Background="#505050" Foreground="White" BorderThickness="1" BorderBrush="#707070" Cursor="Hand"
+                                    Command="{Binding KeypadPressCommand}" CommandParameter="2,2"/>
+                            <Button Content="C" FontSize="8" Padding="0" Margin="1" Background="#505050" Foreground="#FF8844" BorderThickness="1" BorderBrush="#707070" Cursor="Hand"
+                                    Command="{Binding KeypadPressCommand}" CommandParameter="2,3"/>
+                            <!-- Row 3 -->
+                            <Button Content="*" FontSize="8" Padding="0" Margin="1" Background="#505050" Foreground="#44AAFF" BorderThickness="1" BorderBrush="#707070" Cursor="Hand"
+                                    Command="{Binding KeypadPressCommand}" CommandParameter="3,0"/>
+                            <Button Content="0" FontSize="8" Padding="0" Margin="1" Background="#505050" Foreground="White" BorderThickness="1" BorderBrush="#707070" Cursor="Hand"
+                                    Command="{Binding KeypadPressCommand}" CommandParameter="3,1"/>
+                            <Button Content="#" FontSize="8" Padding="0" Margin="1" Background="#505050" Foreground="#44AAFF" BorderThickness="1" BorderBrush="#707070" Cursor="Hand"
+                                    Command="{Binding KeypadPressCommand}" CommandParameter="3,2"/>
+                            <Button Content="D" FontSize="8" Padding="0" Margin="1" Background="#505050" Foreground="#FF8844" BorderThickness="1" BorderBrush="#707070" Cursor="Hand"
+                                    Command="{Binding KeypadPressCommand}" CommandParameter="3,3"/>
+                        </UniformGrid>
+                        <TextBlock FontSize="9" Foreground="{DynamicResource AccentBlueBrush}"
+                                   HorizontalAlignment="Center" Margin="0,2,0,0"
+                                   Text="{Binding KeypadPressedKey, StringFormat='Key: {0}'}"/>
+                    </StackPanel>
+
+                    <!-- Buzzer Preview -->
+                    <StackPanel Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=buzzer}"
+                                Margin="0,4,0,0" HorizontalAlignment="Center">
+                        <TextBlock FontSize="16" HorizontalAlignment="Center" Foreground="{DynamicResource AccentOrangeBrush}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="&#x1F508;"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding BuzzerOn}" Value="True">
+                                            <Setter Property="Text" Value="&#x1F50A;"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding BuzzerFreq}" Foreground="{DynamicResource TextMutedBrush}" FontSize="9"
+                                   HorizontalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- Sensor Preview -->
+                    <Border Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=sensor}"
+                            Background="{DynamicResource NodePreviewBgBrush}" CornerRadius="2" Padding="6,3" Margin="0,4,0,0"
+                            HorizontalAlignment="Center" MinWidth="60">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <TextBlock Text="{Binding SensorValue}" Foreground="{DynamicResource AccentGreenBrush}" FontFamily="Consolas"
+                                           FontSize="14" FontWeight="Bold"/>
+                                <TextBlock Text="{Binding SensorUnit}" Foreground="{DynamicResource TextMutedBrush}" FontSize="10"
+                                           VerticalAlignment="Bottom" Margin="3,0,0,1"/>
+                            </StackPanel>
+                            <!-- 온도 센서 사용자 입력 슬라이더 (IsUserInputMode=true일 때) -->
+                            <StackPanel Visibility="{Binding IsUserInputMode, Converter={StaticResource BoolToVis}}" Margin="0,3,0,0">
+                                <Slider Minimum="-40" Maximum="80" Value="{Binding UserTemperature}" Width="90"
+                                        TickFrequency="10" IsSnapToTickEnabled="False" SmallChange="0.5"/>
+                                <TextBlock Foreground="{DynamicResource TextMutedBrush}" FontSize="8" HorizontalAlignment="Center"
+                                           Text="Drag to set temp"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Potentiometer Preview (가변저항 슬라이더) -->
+                    <Border Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=potentiometer}"
+                            Background="{DynamicResource NodePreviewBgBrush}" CornerRadius="2" Padding="6,3" Margin="0,4,0,0"
+                            HorizontalAlignment="Center" MinWidth="70">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <TextBlock Text="{Binding UserAnalogValue, StringFormat='{}{0:F0}'}" Foreground="{DynamicResource AccentOrangeBrush}"
+                                           FontFamily="Consolas" FontSize="14" FontWeight="Bold"/>
+                            </StackPanel>
+                            <Slider Minimum="0" Maximum="4095" Value="{Binding UserAnalogValue}" Width="90" Margin="0,3,0,0"
+                                    TickFrequency="256" IsSnapToTickEnabled="False" SmallChange="1"/>
+                            <TextBlock Foreground="{DynamicResource TextMutedBrush}" FontSize="8" HorizontalAlignment="Center"
+                                       Text="ADC (0-4095)"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Memory Preview -->
+                    <Border Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=memory}"
+                            Background="{DynamicResource NodePreviewBgBrush}" CornerRadius="2" Padding="4,2" Margin="0,4,0,0">
+                        <TextBlock Text="{Binding MemoryUsage}" Foreground="{DynamicResource AccentBlueBrush}" FontFamily="Consolas"
+                                   FontSize="10" HorizontalAlignment="Center"/>
+                    </Border>
+
+                    <!-- SD Card Preview -->
+                    <StackPanel Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=sd_card}"
+                                Margin="0,4,0,0">
+                        <Border Background="{DynamicResource NodePreviewBgBrush}" CornerRadius="2" Padding="4,2">
+                            <StackPanel>
+                                <TextBlock Text="💾 SD Card" Foreground="{DynamicResource AccentBlueBrush}"
+                                           FontSize="9" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{Binding SdStatusText}" Foreground="#88AAFF"
+                                           FontSize="8" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{Binding SdFileCountText}" Foreground="{DynamicResource AccentGreenBrush}"
+                                           FontSize="8" FontFamily="Consolas" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{Binding MemoryUsage}" Foreground="{DynamicResource TextMutedBrush}"
+                                           FontSize="8" FontFamily="Consolas" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Communication Preview -->
+                    <Border Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=comm}"
+                            Background="{DynamicResource NodePreviewBgBrush}" CornerRadius="2" Padding="4,2" Margin="0,4,0,0">
+                        <TextBlock Text="{Binding CommStatus}" Foreground="{DynamicResource AccentOrangeBrush}" FontSize="10"
+                                   HorizontalAlignment="Center"/>
+                    </Border>
+
+                    <!-- Clock Preview -->
+                    <Border Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=clock}"
+                            Background="{DynamicResource NodePreviewBgBrush}" CornerRadius="2" Padding="4,2" Margin="0,4,0,0">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding SensorValue}" Foreground="{DynamicResource AccentOrangeBrush}" FontFamily="Consolas"
+                                       FontSize="12" FontWeight="Bold"/>
+                            <TextBlock Text="{Binding SensorUnit}" Foreground="{DynamicResource TextMutedBrush}" FontSize="10"
+                                       VerticalAlignment="Bottom" Margin="3,0,0,1"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Serial Plotter Preview (그래프) -->
+                    <Border Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=emu_plotter}"
+                            Background="#0A0A1E" CornerRadius="3" Padding="4,3" Margin="0,4,0,0" MinWidth="160">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock Text="{Binding EmuProtocol}" Foreground="#4AAAFF" FontSize="9" FontWeight="Bold"/>
+                                <TextBlock Text="{Binding PlotterSampleCount, StringFormat='#{0}'}" Foreground="#888888" FontSize="8"
+                                           HorizontalAlignment="Right" FontFamily="Consolas"/>
+                            </DockPanel>
+                            <!-- 그래프 캔버스 -->
+                            <Border Background="#06060F" CornerRadius="2" Margin="0,2,0,0" Padding="1"
+                                    BorderBrush="#222244" BorderThickness="1">
+                                <Canvas Width="220" Height="70" ClipToBounds="True">
+                                    <!-- 배경 그리드 라인 -->
+                                    <Line X1="0" Y1="17.5" X2="220" Y2="17.5" Stroke="#151530" StrokeThickness="0.5"/>
+                                    <Line X1="0" Y1="35" X2="220" Y2="35" Stroke="#151530" StrokeThickness="0.5" StrokeDashArray="4 4"/>
+                                    <Line X1="0" Y1="52.5" X2="220" Y2="52.5" Stroke="#151530" StrokeThickness="0.5"/>
+                                    <!-- 채널 데이터 라인 -->
+                                    <Polyline Points="{Binding PlotCh1}" Stroke="#FF4444" StrokeThickness="1.5"/>
+                                    <Polyline Points="{Binding PlotCh2}" Stroke="#44FF44" StrokeThickness="1.5"/>
+                                    <Polyline Points="{Binding PlotCh3}" Stroke="#4488FF" StrokeThickness="1.5"/>
+                                    <Polyline Points="{Binding PlotCh4}" Stroke="#FFFF44" StrokeThickness="1.5"/>
+                                </Canvas>
+                            </Border>
+                            <!-- 마지막 값 표시 -->
+                            <TextBlock Text="{Binding PlotterLastValues, FallbackValue='대기 중...'}"
+                                       Foreground="#AAAAAA" FontSize="8" FontFamily="Consolas" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Serial Emulator Preview -->
+                    <Border Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=emu_serial}"
+                            Background="{DynamicResource NodePreviewDarkBgBrush}" CornerRadius="3" Padding="4,3" Margin="0,4,0,0" MinWidth="120">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock Text="{Binding EmuProtocol}" Foreground="#4A9AFF" FontSize="9" FontWeight="Bold"/>
+                                <TextBlock Text="{Binding EmuConnectionState}" Foreground="#70FF70" FontSize="9"
+                                           HorizontalAlignment="Right"/>
+                            </DockPanel>
+                            <Border Background="{DynamicResource NodeTerminalBgBrush}" CornerRadius="2" Padding="3,2" Margin="0,2,0,0"
+                                    MaxHeight="36">
+                                <TextBlock Text="{Binding EmuLog, FallbackValue='> _'}" Foreground="{DynamicResource CodeEditorFgBrush}"
+                                           FontFamily="Consolas" FontSize="9" TextWrapping="Wrap"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- CAN Emulator Preview -->
+                    <Border Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=emu_can}"
+                            Background="{DynamicResource NodePreviewDarkBgBrush}" CornerRadius="3" Padding="4,3" Margin="0,4,0,0" MinWidth="120">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock Text="{Binding EmuProtocol}" Foreground="#FF8C4A" FontSize="9" FontWeight="Bold"/>
+                                <TextBlock Text="{Binding EmuConnectionState}" Foreground="{DynamicResource AccentOrangeBrush}" FontSize="9"
+                                           HorizontalAlignment="Right"/>
+                            </DockPanel>
+                            <Border Background="{DynamicResource NodeTerminalBgBrush}" CornerRadius="2" Padding="3,2" Margin="0,2,0,0"
+                                    MaxHeight="36">
+                                <TextBlock Text="{Binding EmuLog, FallbackValue='Bus Idle'}" Foreground="#FFCC80"
+                                           FontFamily="Consolas" FontSize="9" TextWrapping="Wrap"/>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- USB Emulator Preview -->
+                    <Border Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=emu_usb}"
+                            Background="{DynamicResource NodePreviewDarkBgBrush}" CornerRadius="3" Padding="4,3" Margin="0,4,0,0" MinWidth="120">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock Text="{Binding EmuProtocol}" Foreground="#B84AFF" FontSize="9" FontWeight="Bold"/>
+                                <TextBlock Text="{Binding EmuConnectionState}" Foreground="#D080FF" FontSize="9"
+                                           HorizontalAlignment="Right"/>
+                            </DockPanel>
+                            <Border Background="{DynamicResource NodeTerminalBgBrush}" CornerRadius="2" Padding="3,2" Margin="0,2,0,0"
+                                    MaxHeight="36">
+                                <TextBlock Text="{Binding EmuLog, FallbackValue='No Device'}" Foreground="#D0A0FF"
+                                           FontFamily="Consolas" FontSize="9" TextWrapping="Wrap"/>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- LAN Emulator Preview -->
+                    <Border Visibility="{Binding PreviewType, Converter={StaticResource StrMatchToVis}, ConverterParameter=emu_lan}"
+                            Background="{DynamicResource NodePreviewDarkBgBrush}" CornerRadius="3" Padding="4,3" Margin="0,4,0,0" MinWidth="120">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock Text="{Binding EmuProtocol}" Foreground="#4AE0A0" FontSize="9" FontWeight="Bold"/>
+                                <TextBlock Text="{Binding EmuConnectionState}" Foreground="#70FFAA" FontSize="9"
+                                           HorizontalAlignment="Right"/>
+                            </DockPanel>
+                            <Border Background="{DynamicResource NodeTerminalBgBrush}" CornerRadius="2" Padding="3,2" Margin="0,2,0,0"
+                                    MaxHeight="36">
+                                <TextBlock Text="{Binding EmuLog, FallbackValue='0.0.0.0'}" Foreground="#80FFC0"
+                                           FontFamily="Consolas" FontSize="9" TextWrapping="Wrap"/>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </nodify:Node>
+        </DataTemplate>
+
+        <!-- Firmware Node Template -->
+        <DataTemplate DataType="{x:Type vm:FirmwareNodeViewModel}">
+            <nodify:Node Header="{Binding}"
+                         HeaderTemplate="{StaticResource NodeHeaderTemplate}"
+                         HeaderBrush="{Binding HeaderBrush}"
+                         Input="{Binding Input}"
+                         Output="{Binding Output}"
+                         InputConnectorTemplate="{StaticResource InputConnectorTemplate}"
+                         OutputConnectorTemplate="{StaticResource OutputConnectorTemplate}">
+                <TextBlock Text="{Binding Subtitle}" Foreground="{DynamicResource NodeSubtitleBrush}" FontSize="10" Margin="4"/>
+            </nodify:Node>
+        </DataTemplate>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- Simulation Status Banner (시뮬레이션 중일 때 상단에 표시) -->
+        <Border DockPanel.Dock="Top" Padding="6,4"
+                Background="#1A7A2A"
+                Visibility="{Binding IsSimulating, Converter={StaticResource BoolToVis}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="&#x25A0; Stop" Style="{StaticResource DangerButton}"
+                        Command="{Binding StopSimulationCommand}" Margin="4,0,0,0"
+                        FontWeight="Bold" Padding="12,3"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- 깜빡이는 원형 표시 -->
+                    <Ellipse Width="10" Height="10" Fill="#50FF50" Margin="0,0,8,0">
+                        <Ellipse.Triggers>
+                            <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                <BeginStoryboard>
+                                    <Storyboard RepeatBehavior="Forever">
+                                        <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                         From="1.0" To="0.3" Duration="0:0:0.8"
+                                                         AutoReverse="True"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </EventTrigger>
+                        </Ellipse.Triggers>
+                    </Ellipse>
+                    <TextBlock Text="SIMULATING" Foreground="White" FontWeight="Bold"
+                               FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <TextBlock Text="{Binding SimTickDisplay}" Foreground="#D0FFD0"
+                               FontSize="11" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <TextBlock Text="{Binding ClockDisplay}" Foreground="#D0FFD0"
+                               FontSize="11" VerticalAlignment="Center"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Top Toolbar -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource BgSecondaryBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="6">
+            <WrapPanel>
+                <Button Content="New" Style="{StaticResource ToolbarButton}"
+                        Command="{Binding NewProjectCommand}" Margin="2"/>
+                <Button Content="📂 Open" Style="{StaticResource ToolbarButton}"
+                        Command="{Binding OpenProjectCommand}" Margin="2"
+                        ToolTip="프로젝트 열기 (Ctrl+O)"/>
+                <Button Content="💾 Save" Style="{StaticResource ToolbarButton}"
+                        Command="{Binding SaveProjectCommand}" Margin="2"
+                        ToolTip="프로젝트 저장 (Ctrl+S)"/>
+                <Button Content="Save As" Style="{StaticResource ToolbarButton}"
+                        Command="{Binding SaveProjectAsCommand}" Margin="2"
+                        ToolTip="다른 이름으로 저장 (Ctrl+Shift+S)"/>
+                <Separator Margin="4,0" Style="{x:Null}"/>
+                <Button Content="Generate Code" Style="{StaticResource AccentButton}"
+                        Command="{Binding GenerateCodeCommand}" Margin="2"/>
+                <Button Content="Compile" Style="{StaticResource AccentButton}"
+                        Command="{Binding CompileCommand}" Margin="2"/>
+                <Separator Margin="4,0" Style="{x:Null}"/>
+                <!-- Simulate: 시뮬레이션 중이 아닐 때만 표시 -->
+                <Button Content="&#x25B6; Simulate" Style="{StaticResource SuccessButton}"
+                        Command="{Binding StartSimulationCommand}" Margin="2"
+                        Visibility="{Binding IsSimulating, Converter={StaticResource InvBoolToVis}}"/>
+                <!-- Stop: 시뮬레이션 중일 때만 표시 -->
+                <Button Content="&#x25A0; Stop" Style="{StaticResource DangerButton}"
+                        Command="{Binding StopSimulationCommand}" Margin="2"
+                        Visibility="{Binding IsSimulating, Converter={StaticResource BoolToVis}}"/>
+                <Separator Margin="4,0" Style="{x:Null}"/>
+                <Button Content="Delete Node" Style="{StaticResource DangerButton}"
+                        Command="{Binding DeleteSelectedNodeCommand}" Margin="2"/>
+                <Button Content="Copy Code" Style="{StaticResource ToolbarButton}"
+                        Command="{Binding CopyCodeCommand}" Margin="2"/>
+                <Button Content="Export CubeIDE" Style="{StaticResource AccentButton}"
+                        Command="{Binding ExportCubeIdeProjectCommand}" Margin="2"/>
+                <Separator Margin="4,0" Style="{x:Null}"/>
+                <Button Content="{Binding ThemeLabel}" Style="{StaticResource ToolbarButton}"
+                        Command="{Binding ToggleThemeCommand}" Margin="2"/>
+                <Separator Margin="4,0" Style="{x:Null}"/>
+                <Button Content="Help" Style="{StaticResource ToolbarButton}"
+                        Command="{Binding OpenHelpCommand}" Margin="2"/>
+                <Separator Margin="4,0" Style="{x:Null}"/>
+                <!-- MCU 예제 그룹 -->
+                <Menu Background="Transparent" Margin="2">
+                    <MenuItem Header="MCU 예제" FontSize="11" Foreground="{DynamicResource TextPrimaryBrush}">
+                        <MenuItem Header="GPIO + Flow (F103C8)" Command="{Binding LoadExMcuGpioCommand}"/>
+                        <MenuItem Header="UART + SPI (F407VG)" Command="{Binding LoadExMcuUartSpiCommand}"/>
+                        <MenuItem Header="I2C + Timer (F411CE)" Command="{Binding LoadExMcuI2cTimerCommand}"/>
+                        <MenuItem Header="ADC + DAC + Plotter (F303RE)" Command="{Binding LoadExMcuAdcDacDmaCommand}"/>
+                        <MenuItem Header="CAN/USB/RTC/WDT/Flash (H743ZI)" Command="{Binding LoadExMcuAdvancedCommand}"/>
+                    </MenuItem>
+                </Menu>
+                <!-- 주변기기 예제 그룹 (개별 노드) -->
+                <Menu Background="Transparent" Margin="2">
+                    <MenuItem Header="주변기기 예제" FontSize="11" Foreground="{DynamicResource TextPrimaryBrush}">
+                        <!-- IO -->
+                        <MenuItem Header="── IO ──" IsEnabled="False" FontWeight="Bold"/>
+                        <MenuItem Header="LED 단일" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="LED_SINGLE"/>
+                        <MenuItem Header="RGB LED" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="LED_RGB"/>
+                        <MenuItem Header="푸시 버튼" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="SWITCH_PUSH"/>
+                        <MenuItem Header="토글 스위치" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="SWITCH_TOGGLE"/>
+                        <MenuItem Header="DIP 스위치" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="SWITCH_DIP"/>
+                        <MenuItem Header="부저" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="BUZZER"/>
+                        <MenuItem Header="릴레이" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="RELAY"/>
+                        <MenuItem Header="4x4 키패드" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="KEYPAD_4X4"/>
+                        <Separator/>
+                        <!-- Display -->
+                        <MenuItem Header="── Display ──" IsEnabled="False" FontWeight="Bold"/>
+                        <MenuItem Header="7-Segment (FND)" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="FND_SINGLE"/>
+                        <MenuItem Header="16x2 LCD" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="LCD_1602"/>
+                        <MenuItem Header="OLED SSD1306 (I2C)" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="SSD1306"/>
+                        <MenuItem Header="TFT ST7735 (SPI)" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="TFT_ST7735"/>
+                        <Separator/>
+                        <!-- Motor -->
+                        <MenuItem Header="── Motor ──" IsEnabled="False" FontWeight="Bold"/>
+                        <MenuItem Header="DC 모터" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="MOTOR_DC"/>
+                        <MenuItem Header="서보 모터" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="MOTOR_SERVO"/>
+                        <MenuItem Header="스텝 모터" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="MOTOR_STEPPER"/>
+                        <MenuItem Header="L298N 드라이버" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="L298N"/>
+                        <Separator/>
+                        <!-- Memory -->
+                        <MenuItem Header="── Memory ──" IsEnabled="False" FontWeight="Bold"/>
+                        <MenuItem Header="EEPROM 24C (I2C)" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="EEPROM_24C"/>
+                        <MenuItem Header="Flash W25Q (SPI)" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="FLASH_W25Q"/>
+                        <MenuItem Header="SD Card (SPI)" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="SD_CARD"/>
+                        <Separator/>
+                        <!-- Sensor -->
+                        <MenuItem Header="── Sensor ──" IsEnabled="False" FontWeight="Bold"/>
+                        <MenuItem Header="DHT11 온습도" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="SENSOR_DHT11"/>
+                        <MenuItem Header="HC-SR04 초음파" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="SENSOR_HC_SR04"/>
+                        <MenuItem Header="MPU6050 IMU (I2C)" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="SENSOR_MPU6050"/>
+                        <MenuItem Header="가변저항 (ADC)" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="POTENTIOMETER"/>
+                        <Separator/>
+                        <!-- Communication -->
+                        <MenuItem Header="── Communication ──" IsEnabled="False" FontWeight="Bold"/>
+                        <MenuItem Header="USB-UART 변환기" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="UART_USB"/>
+                        <MenuItem Header="HC-05 블루투스" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="BLUETOOTH_HC05"/>
+                        <Separator/>
+                        <!-- Clock -->
+                        <MenuItem Header="── Clock ──" IsEnabled="False" FontWeight="Bold"/>
+                        <MenuItem Header="수정 발진기 (HSE)" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="XTAL"/>
+                        <MenuItem Header="외부 발진기" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="OSC_EXT"/>
+                        <MenuItem Header="32.768KHz (LSE)" Command="{Binding LoadPeripheralExampleCommand}" CommandParameter="XTAL_32K"/>
+                    </MenuItem>
+                </Menu>
+                <!-- 에뮬레이터 예제 그룹 -->
+                <Menu Background="Transparent" Margin="2">
+                    <MenuItem Header="에뮬레이터 예제" FontSize="11" Foreground="{DynamicResource TextPrimaryBrush}">
+                        <MenuItem Header="시리얼 (F030F4)" Command="{Binding LoadExEmuSerialCommand}"/>
+                        <MenuItem Header="CAN + USB (G431KB)" Command="{Binding LoadExEmuCanUsbCommand}"/>
+                        <MenuItem Header="LAN (L072CZ)" Command="{Binding LoadExEmuLanCommand}"/>
+                    </MenuItem>
+                </Menu>
+            </WrapPanel>
+        </Border>
+
+        <!-- Bottom Status Bar -->
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource BgSecondaryBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="8,3">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding ClockDisplay}"
+                           Foreground="{DynamicResource AccentOrangeBrush}" FontSize="11" Margin="10,0"/>
+                <Ellipse DockPanel.Dock="Right" Width="8" Height="8" Margin="6,0"
+                         Fill="{DynamicResource AccentGreenBrush}"
+                         Visibility="{Binding IsSimulating, Converter={StaticResource BoolToVis}}"/>
+                <TextBlock Text="{Binding StatusText}"
+                           Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+            </DockPanel>
+        </Border>
+
+        <!-- Main Content -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="250"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: Component Library with category tabs -->
+            <Border Grid.Column="0" Background="{DynamicResource BgSecondaryBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Components"
+                               Foreground="{DynamicResource AccentBlueBrush}"
+                               FontSize="13" FontWeight="Bold" Margin="8,6"/>
+                    <TabControl DockPanel.Dock="Top" SelectedIndex="{Binding SelectedPaletteTab}"
+                                Background="Transparent" BorderThickness="0" Padding="0">
+                        <TabControl.Resources>
+                            <Style TargetType="TabItem">
+                                <Setter Property="Background" Value="{DynamicResource BgTertiaryBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+                                <Setter Property="Padding" Value="8,4"/>
+                                <Setter Property="FontSize" Value="11"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="TabItem">
+                                            <Border x:Name="Bd" Background="{DynamicResource BgTertiaryBrush}"
+                                                    CornerRadius="3,3,0,0" Margin="1,0" Padding="8,4">
+                                                <ContentPresenter ContentSource="Header" HorizontalAlignment="Center"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBlueBrush}"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </TabControl.Resources>
+
+                        <!-- MCU 탭 -->
+                        <TabItem>
+                            <TabItem.Header>
+                                <TextBlock Text="MCU" FontSize="11" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            </TabItem.Header>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding InternalGroups}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Expander Header="{Binding Name}" IsExpanded="{Binding IsExpanded}">
+                                                <ItemsControl ItemsSource="{Binding Items}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Background="{DynamicResource BgTertiaryBrush}"
+                                                                    CornerRadius="3" Margin="2,1" Padding="6,4" Cursor="Hand"
+                                                                    MouseLeftButtonDown="ComponentItem_MouseDown">
+                                                                <Border.InputBindings>
+                                                                    <MouseBinding Gesture="LeftDoubleClick"
+                                                                                  Command="{Binding DataContext.AddComponentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                                  CommandParameter="{Binding}"/>
+                                                                </Border.InputBindings>
+                                                                <DockPanel>
+                                                                    <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Margin="0,0,6,0"
+                                                                             Fill="{Binding Color, Converter={StaticResource ColorToBrush}}"/>
+                                                                    <StackPanel>
+                                                                        <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11"/>
+                                                                        <TextBlock Text="{Binding Description}" Foreground="{DynamicResource TextMutedBrush}"
+                                                                                   FontSize="9" TextTrimming="CharacterEllipsis"/>
+                                                                    </StackPanel>
+                                                                </DockPanel>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Expander>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- 내부기기 탭 -->
+                        <TabItem>
+                            <TabItem.Header>
+                                <TextBlock Text="내부기기" FontSize="11" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            </TabItem.Header>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding FirmwareGroups}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Expander Header="{Binding Name}" IsExpanded="{Binding IsExpanded}">
+                                                <ItemsControl ItemsSource="{Binding Items}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Background="{DynamicResource BgTertiaryBrush}"
+                                                                    CornerRadius="3" Margin="2,1" Padding="6,4" Cursor="Hand"
+                                                                    MouseLeftButtonDown="ComponentItem_MouseDown">
+                                                                <Border.InputBindings>
+                                                                    <MouseBinding Gesture="LeftDoubleClick"
+                                                                                  Command="{Binding DataContext.AddComponentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                                  CommandParameter="{Binding}"/>
+                                                                </Border.InputBindings>
+                                                                <DockPanel>
+                                                                    <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Margin="0,0,6,0"
+                                                                             Fill="{Binding Color, Converter={StaticResource ColorToBrush}}"/>
+                                                                    <StackPanel>
+                                                                        <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11"/>
+                                                                        <TextBlock Text="{Binding Description}" Foreground="{DynamicResource TextMutedBrush}"
+                                                                                   FontSize="9" TextTrimming="CharacterEllipsis"/>
+                                                                    </StackPanel>
+                                                                </DockPanel>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Expander>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- 주변기기 탭 -->
+                        <TabItem>
+                            <TabItem.Header>
+                                <TextBlock Text="주변기기" FontSize="11" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            </TabItem.Header>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding ExternalGroups}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Expander Header="{Binding Name}" IsExpanded="{Binding IsExpanded}">
+                                                <ItemsControl ItemsSource="{Binding Items}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Background="{DynamicResource BgTertiaryBrush}"
+                                                                    CornerRadius="3" Margin="2,1" Padding="6,4" Cursor="Hand"
+                                                                    MouseLeftButtonDown="ComponentItem_MouseDown">
+                                                                <Border.InputBindings>
+                                                                    <MouseBinding Gesture="LeftDoubleClick"
+                                                                                  Command="{Binding DataContext.AddComponentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                                  CommandParameter="{Binding}"/>
+                                                                </Border.InputBindings>
+                                                                <DockPanel>
+                                                                    <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Margin="0,0,6,0"
+                                                                             Fill="{Binding Color, Converter={StaticResource ColorToBrush}}"/>
+                                                                    <StackPanel>
+                                                                        <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11"/>
+                                                                        <TextBlock Text="{Binding Description}" Foreground="{DynamicResource TextMutedBrush}"
+                                                                                   FontSize="9" TextTrimming="CharacterEllipsis"/>
+                                                                    </StackPanel>
+                                                                </DockPanel>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Expander>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </TabItem>
+                    </TabControl>
+                </DockPanel>
+            </Border>
+
+            <GridSplitter Grid.Column="1" Width="4" Background="{DynamicResource BgTertiaryBrush}"
+                          HorizontalAlignment="Center" VerticalAlignment="Stretch"/>
+
+            <!-- Center: TabControl + Variable Monitor -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto" MinHeight="0"/>
+                </Grid.RowDefinitions>
+
+                <!-- 3-tab editor area -->
+                <TabControl Grid.Row="0" SelectedIndex="{Binding SelectedTabIndex}"
+                            Background="{DynamicResource BgPrimaryBrush}">
+
+                    <!-- Tab 1: Hardware Configuration -->
+                    <TabItem Header="HW 구성">
+                        <nodify:NodifyEditor x:Name="HwEditor"
+                                              ItemsSource="{Binding HardwareEditor.Nodes}"
+                                              Connections="{Binding HardwareEditor.Connections}"
+                                              PendingConnection="{Binding HardwareEditor.PendingConnection}"
+                                              ConnectionTemplate="{StaticResource ConnectionTemplate}"
+                                              PendingConnectionTemplate="{StaticResource PendingConnectionTemplate}"
+                                              DisconnectConnectorCommand="{Binding HardwareEditor.DisconnectConnectorCommand}"
+                                              ItemContainerStyle="{StaticResource NodeContainerStyle}"
+                                              Background="{DynamicResource EditorBgBrush}"
+                                              AllowDrop="True"
+                                              Drop="Editor_Drop" DragOver="Editor_DragOver"
+                                              PreviewMouseLeftButtonUp="Editor_PreviewMouseUp"/>
+                    </TabItem>
+
+                    <!-- Tab 2: Node-based Firmware -->
+                    <TabItem Header="노드 펌웨어">
+                        <nodify:NodifyEditor x:Name="FwEditor"
+                                              ItemsSource="{Binding FirmwareEditor.Nodes}"
+                                              Connections="{Binding FirmwareEditor.Connections}"
+                                              PendingConnection="{Binding FirmwareEditor.PendingConnection}"
+                                              ConnectionTemplate="{StaticResource ConnectionTemplate}"
+                                              PendingConnectionTemplate="{StaticResource PendingConnectionTemplate}"
+                                              DisconnectConnectorCommand="{Binding FirmwareEditor.DisconnectConnectorCommand}"
+                                              ItemContainerStyle="{StaticResource NodeContainerStyle}"
+                                              Background="{DynamicResource EditorBgBrush}"
+                                              AllowDrop="True"
+                                              Drop="Editor_Drop" DragOver="Editor_DragOver"
+                                              PreviewMouseLeftButtonUp="Editor_PreviewMouseUp"/>
+                    </TabItem>
+
+                    <!-- Tab 3: C Firmware Code -->
+                    <TabItem Header="C 펌웨어">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="150"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- 에디터 툴바 -->
+                            <Border Grid.Row="0" Background="{DynamicResource BgTertiaryBrush}"
+                                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
+                                    Padding="4,2">
+                                <DockPanel>
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                        <TextBlock Text="C Code Editor" FontSize="11" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource AccentBlueBrush}"
+                                                   VerticalAlignment="Center" Margin="4,0,12,0"/>
+                                        <Button Content="💾 저장" FontSize="11" Padding="8,2" Margin="0,0,4,0"
+                                                Background="{DynamicResource BgSecondaryBrush}"
+                                                Foreground="{DynamicResource TextPrimaryBrush}"
+                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                                Command="{Binding SaveCodeCommand}"
+                                                ToolTip="C 코드를 파일로 저장 (Ctrl+S)"/>
+                                        <Button Content="⟳ 재생성" FontSize="11" Padding="8,2"
+                                                Background="{DynamicResource BgSecondaryBrush}"
+                                                Foreground="{DynamicResource TextPrimaryBrush}"
+                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                                Click="OnRegenerateCode_Click"
+                                                ToolTip="노드에서 C 코드 재생성 (편집 내용 덮어쓰기)"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                                        <TextBlock x:Name="CodeEditorStatus" Text="Ready"
+                                                   FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        <TextBlock x:Name="CodeCursorPos" Text="Ln 1, Col 1"
+                                                   FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- 코드 에디터 (줄번호 + 편집 영역) -->
+                            <Grid Grid.Row="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- 줄번호 -->
+                                <TextBlock x:Name="LineNumberBlock" Grid.Column="0"
+                                           Background="{DynamicResource BgTertiaryBrush}"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           FontFamily="Consolas" FontSize="12"
+                                           Padding="8,4,8,4" TextAlignment="Right"
+                                           MinWidth="40"/>
+
+                                <!-- 코드 편집 영역 -->
+                                <RichTextBox x:Name="CodeRichTextBox" Grid.Column="1"
+                                             Background="{DynamicResource EditorBgBrush}"
+                                             Foreground="{DynamicResource TextPrimaryBrush}"
+                                             FontFamily="Consolas" FontSize="12"
+                                             IsReadOnly="False"
+                                             AcceptsTab="True"
+                                             VerticalScrollBarVisibility="Auto"
+                                             HorizontalScrollBarVisibility="Auto"
+                                             BorderThickness="0"
+                                             CaretBrush="{DynamicResource TextPrimaryBrush}"
+                                             SelectionBrush="#40569CD6"
+                                             TextChanged="CodeRichTextBox_TextChanged"
+                                             SelectionChanged="CodeRichTextBox_SelectionChanged"
+                                             PreviewKeyDown="CodeRichTextBox_PreviewKeyDown"
+                                             ScrollViewer.ScrollChanged="CodeRichTextBox_ScrollChanged"/>
+                            </Grid>
+
+                            <GridSplitter Grid.Row="2" Height="4"
+                                          Background="{DynamicResource BgTertiaryBrush}"
+                                          HorizontalAlignment="Stretch"/>
+
+                            <DockPanel Grid.Row="3">
+                                <TextBlock DockPanel.Dock="Top" Text="Build Output"
+                                           Foreground="{DynamicResource AccentBlueBrush}"
+                                           FontSize="11" Margin="6,4"/>
+                                <TextBox Text="{Binding CompileLog, Mode=OneWay}"
+                                         Background="{DynamicResource CodeEditorBgBrush}" Foreground="{DynamicResource CodeEditorFgBrush}"
+                                         FontFamily="Consolas" FontSize="11"
+                                         IsReadOnly="True"
+                                         VerticalScrollBarVisibility="Auto"
+                                         BorderThickness="0"
+                                         CaretBrush="{DynamicResource CodeEditorFgBrush}"/>
+                            </DockPanel>
+                        </Grid>
+                    </TabItem>
+                </TabControl>
+
+                <!-- Variable Monitor GridSplitter -->
+                <GridSplitter Grid.Row="1" Height="4"
+                              Background="{DynamicResource BgTertiaryBrush}"
+                              HorizontalAlignment="Stretch"
+                              Visibility="{Binding IsSimulating, Converter={StaticResource BoolToVis}}"/>
+
+                <!-- Variable Monitor Panel (시뮬레이션 중에만 표시) -->
+                <Border Grid.Row="2" Background="{DynamicResource BgSecondaryBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
+                        Height="180" MinHeight="60"
+                        Visibility="{Binding IsSimulating, Converter={StaticResource BoolToVis}}">
+                    <DockPanel>
+                        <!-- Header -->
+                        <DockPanel DockPanel.Dock="Top" Margin="8,4">
+                            <TextBlock Text="Variables Monitor" Foreground="{DynamicResource AccentBlueBrush}"
+                                       FontSize="12" FontWeight="Bold"/>
+                            <TextBlock Text="{Binding SimTickDisplay}" Foreground="{DynamicResource AccentOrangeBrush}"
+                                       FontSize="11" HorizontalAlignment="Right" FontFamily="Consolas"/>
+                        </DockPanel>
+
+                        <!-- DataGrid -->
+                        <DataGrid ItemsSource="{Binding RuntimeVariables}"
+                                  AutoGenerateColumns="False" IsReadOnly="True"
+                                  CanUserSortColumns="True" CanUserResizeColumns="True"
+                                  GridLinesVisibility="Horizontal"
+                                  Background="{DynamicResource BgSecondaryBrush}"
+                                  Foreground="{DynamicResource TextPrimaryBrush}"
+                                  BorderThickness="0"
+                                  RowBackground="{DynamicResource BgSecondaryBrush}"
+                                  AlternatingRowBackground="{DynamicResource BgTertiaryBrush}"
+                                  HeadersVisibility="Column"
+                                  FontFamily="Consolas" FontSize="11"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Auto">
+                            <DataGrid.ColumnHeaderStyle>
+                                <Style TargetType="DataGridColumnHeader">
+                                    <Setter Property="Background" Value="{DynamicResource BgTertiaryBrush}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+                                    <Setter Property="Padding" Value="6,3"/>
+                                    <Setter Property="FontSize" Value="10"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                    <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+                                    <Setter Property="BorderThickness" Value="0,0,1,1"/>
+                                </Style>
+                            </DataGrid.ColumnHeaderStyle>
+                            <DataGrid.CellStyle>
+                                <Style TargetType="DataGridCell">
+                                    <Setter Property="Padding" Value="6,2"/>
+                                    <Setter Property="BorderThickness" Value="0"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                                    <Style.Triggers>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource AccentBlueBrush}"/>
+                                            <Setter Property="Foreground" Value="White"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGrid.CellStyle>
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="65"/>
+                                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="90"/>
+                                <DataGridTextColumn Header="Value" Binding="{Binding DisplayValue}" Width="90">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}"/>
+                                            <Setter Property="FontWeight" Value="Bold"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="Hex" Binding="{Binding HexValue}" Width="80">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="Raw" Binding="{Binding Value, StringFormat='{}{0:F2}'}" Width="*">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <GridSplitter Grid.Column="3" Width="4" Background="{DynamicResource BgTertiaryBrush}"
+                          HorizontalAlignment="Center" VerticalAlignment="Stretch"/>
+
+            <!-- Right: Properties Panel -->
+            <Border Grid.Column="4" Background="{DynamicResource BgSecondaryBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Properties"
+                               Foreground="{DynamicResource AccentBlueBrush}"
+                               FontSize="13" FontWeight="Bold" Margin="8,6"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="8">
+                            <TextBlock Text="{Binding SelectedNode.Title, FallbackValue='노드를 선택하세요'}"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding SelectedNode.Subtitle}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       FontSize="11" Margin="0,2,0,8"/>
+
+                            <Separator Background="{DynamicResource BorderBrush}" Margin="0,4"/>
+
+                            <TextBlock Text="Node Type" Foreground="{DynamicResource TextMutedBrush}" FontSize="10" Margin="0,4"/>
+                            <TextBlock Text="{Binding SelectedNode.NodeType}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+
+                            <TextBlock Text="Component ID" Foreground="{DynamicResource TextMutedBrush}" FontSize="10" Margin="0,8,0,0"/>
+                            <TextBlock Text="{Binding SelectedNode.ComponentId}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+
+                            <!-- Editable Properties -->
+                            <Separator Background="{DynamicResource BorderBrush}" Margin="0,8"/>
+                            <TextBlock Text="Settings" Foreground="{DynamicResource AccentBlueBrush}"
+                                       FontSize="11" FontWeight="SemiBold" Margin="0,4,0,4"
+                                       Visibility="{Binding SelectedNode.PropertyEntries.Count, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"/>
+                            <ItemsControl ItemsSource="{Binding SelectedNode.PropertyEntries}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:PropertyEntry}">
+                                        <StackPanel Margin="0,3">
+                                            <DockPanel>
+                                                <TextBlock Text="{Binding Label}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           FontSize="10" VerticalAlignment="Center" MinWidth="70"/>
+                                                <TextBlock Text="{Binding Unit}" Foreground="{DynamicResource TextMutedBrush}"
+                                                           FontSize="9" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                                <!-- Select (ComboBox) -->
+                                                <ComboBox ItemsSource="{Binding Options}"
+                                                          SelectedItem="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                          Visibility="{Binding IsSelect, Converter={StaticResource BoolToVis}}"
+                                                          Background="{DynamicResource BgTertiaryBrush}"
+                                                          Foreground="{DynamicResource TextPrimaryBrush}"
+                                                          BorderBrush="{DynamicResource BorderBrush}"
+                                                          FontSize="11" Padding="4,2"/>
+                                                <!-- Text/Number (TextBox) -->
+                                                <TextBox Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         Visibility="{Binding IsText, Converter={StaticResource BoolToVis}}"
+                                                         Background="{DynamicResource BgTertiaryBrush}"
+                                                         Foreground="{DynamicResource TextPrimaryBrush}"
+                                                         BorderBrush="{DynamicResource BorderBrush}"
+                                                         CaretBrush="{DynamicResource TextPrimaryBrush}"
+                                                         FontSize="11" Padding="4,2"/>
+                                                <!-- Boolean (CheckBox) -->
+                                                <CheckBox IsChecked="{Binding BoolValue, Mode=TwoWay}"
+                                                          Visibility="{Binding IsBoolean, Converter={StaticResource BoolToVis}}"
+                                                          Foreground="{DynamicResource TextPrimaryBrush}"
+                                                          VerticalAlignment="Center"/>
+                                            </DockPanel>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- === Serial Plotter 확대 그래프 (Properties 패널) === -->
+                            <StackPanel Visibility="{Binding SelectedNode.PreviewType,
+                                Converter={StaticResource StrMatchToVis}, ConverterParameter=emu_plotter}">
+                                <Separator Background="{DynamicResource BorderBrush}" Margin="0,8"/>
+                                <DockPanel Margin="0,4,0,2">
+                                    <TextBlock Text="📈 Plotter Graph" Foreground="{DynamicResource AccentBlueBrush}"
+                                               FontSize="11" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding SelectedNode.PlotterSampleCount, StringFormat='Samples: {0}'}"
+                                               Foreground="{DynamicResource TextMutedBrush}" FontSize="9"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas"/>
+                                </DockPanel>
+                                <!-- 채널 범례 -->
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,3">
+                                    <Ellipse Width="6" Height="6" Fill="#FF4444" Margin="0,0,2,0"/>
+                                    <TextBlock Text="CH1" Foreground="#FF4444" FontSize="8" Margin="0,0,8,0"/>
+                                    <Ellipse Width="6" Height="6" Fill="#44FF44" Margin="0,0,2,0"/>
+                                    <TextBlock Text="CH2" Foreground="#44FF44" FontSize="8" Margin="0,0,8,0"/>
+                                    <Ellipse Width="6" Height="6" Fill="#4488FF" Margin="0,0,2,0"/>
+                                    <TextBlock Text="CH3" Foreground="#4488FF" FontSize="8" Margin="0,0,8,0"/>
+                                    <Ellipse Width="6" Height="6" Fill="#FFFF44" Margin="0,0,2,0"/>
+                                    <TextBlock Text="CH4" Foreground="#FFFF44" FontSize="8"/>
+                                </StackPanel>
+                                <Border Background="#06060F" CornerRadius="3"
+                                        BorderBrush="#222244" BorderThickness="1" Padding="2">
+                                    <Canvas Width="280" Height="150" ClipToBounds="True">
+                                        <!-- Y축 레이블 -->
+                                        <TextBlock Canvas.Left="0" Canvas.Top="-1" Text="Max" Foreground="#444466" FontSize="7"/>
+                                        <TextBlock Canvas.Left="0" Canvas.Top="70" Text="Mid" Foreground="#444466" FontSize="7"/>
+                                        <TextBlock Canvas.Left="0" Canvas.Top="140" Text="Min" Foreground="#444466" FontSize="7"/>
+                                        <!-- 그리드 라인 -->
+                                        <Line X1="20" Y1="0" X2="280" Y2="0" Stroke="#151530" StrokeThickness="0.5"/>
+                                        <Line X1="20" Y1="37.5" X2="280" Y2="37.5" Stroke="#151530" StrokeThickness="0.5"/>
+                                        <Line X1="20" Y1="75" X2="280" Y2="75" Stroke="#151530" StrokeThickness="0.5" StrokeDashArray="4 4"/>
+                                        <Line X1="20" Y1="112.5" X2="280" Y2="112.5" Stroke="#151530" StrokeThickness="0.5"/>
+                                        <Line X1="20" Y1="150" X2="280" Y2="150" Stroke="#151530" StrokeThickness="0.5"/>
+                                        <!-- 채널 데이터 -->
+                                        <Polyline Points="{Binding PlotCh1}" Stroke="#FF4444" StrokeThickness="1.5"/>
+                                        <Polyline Points="{Binding PlotCh2}" Stroke="#44FF44" StrokeThickness="1.5"/>
+                                        <Polyline Points="{Binding PlotCh3}" Stroke="#4488FF" StrokeThickness="1.5"/>
+                                        <Polyline Points="{Binding PlotCh4}" Stroke="#FFFF44" StrokeThickness="1.5"/>
+                                    </Canvas>
+                                </Border>
+                                <!-- 현재 값 -->
+                                <TextBlock Text="{Binding SelectedNode.PlotterLastValues, FallbackValue='데이터 대기...'}"
+                                           Foreground="#CCCCCC" FontSize="10" FontFamily="Consolas" Margin="0,4,0,0"/>
+                            </StackPanel>
+
+                            <!-- === UART Serial Send Area (대형 멀티라인 입력) === -->
+                            <StackPanel Visibility="{Binding SelectedNode.PreviewType,
+                                Converter={StaticResource StrMatchToVis}, ConverterParameter=emu_serial}">
+                                <Separator Background="{DynamicResource BorderBrush}" Margin="0,8"/>
+                                <TextBlock Text="📡 Serial Send" Foreground="{DynamicResource AccentBlueBrush}"
+                                           FontSize="11" FontWeight="SemiBold" Margin="0,4,0,4"/>
+                                <TextBox Text="{Binding SelectedNode.SendInputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         AcceptsReturn="True" TextWrapping="Wrap"
+                                         Height="80" VerticalScrollBarVisibility="Auto"
+                                         Background="{DynamicResource BgTertiaryBrush}"
+                                         Foreground="{DynamicResource TextPrimaryBrush}"
+                                         BorderBrush="{DynamicResource BorderBrush}"
+                                         CaretBrush="{DynamicResource TextPrimaryBrush}"
+                                         FontFamily="Consolas" FontSize="11" Padding="4"
+                                         ToolTip="ASCII: 텍스트 입력 / HEX: 48 65 6C 6C 6F 형식"/>
+                                <Button Content="▶ Send"
+                                        Command="{Binding SelectedNode.SendSerialDataCommand}"
+                                        Background="#2196F3" Foreground="White"
+                                        Padding="12,4" Margin="0,4" HorizontalAlignment="Right"
+                                        FontSize="11" FontWeight="SemiBold"
+                                        BorderThickness="0" Cursor="Hand"/>
+                            </StackPanel>
+
+                            <!-- === Flash Memory HEX Dump Viewer === -->
+                            <StackPanel Visibility="{Binding SelectedNode.PreviewType,
+                                Converter={StaticResource StrMatchToVis}, ConverterParameter=memory}">
+                                <Separator Background="{DynamicResource BorderBrush}" Margin="0,8"/>
+                                <TextBlock Text="💾 Memory Dump" Foreground="{DynamicResource AccentBlueBrush}"
+                                           FontSize="11" FontWeight="SemiBold" Margin="0,4,0,2"/>
+                                <TextBlock Text="Address   00 01 02 03 04 05 06 07  08 09 0A 0B 0C 0D 0E 0F  ASCII"
+                                           Foreground="{DynamicResource TextMutedBrush}"
+                                           FontFamily="Consolas" FontSize="9" Margin="0,0,0,2"/>
+                                <Border Background="#1A1A2E"
+                                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                        CornerRadius="3" Padding="2" MaxHeight="350">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Auto">
+                                        <TextBlock Text="{Binding SelectedNode.FullMemoryDump}"
+                                                   FontFamily="Consolas" FontSize="10"
+                                                   Foreground="#00FF88"
+                                                   TextWrapping="NoWrap"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- === SD Card File System Viewer === -->
+                            <StackPanel Visibility="{Binding SelectedNode.PreviewType,
+                                Converter={StaticResource StrMatchToVis}, ConverterParameter=sd_card}">
+                                <Separator Background="{DynamicResource BorderBrush}" Margin="0,8"/>
+
+                                <!-- SD Card 상태 헤더 -->
+                                <StackPanel Orientation="Horizontal" Margin="0,4,0,2">
+                                    <TextBlock Text="💾 SD Card File System" Foreground="{DynamicResource AccentBlueBrush}"
+                                               FontSize="11" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding SelectedNode.SdStatusText, StringFormat=' — {0}'}"
+                                               Foreground="#88AAFF" FontSize="10" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                </StackPanel>
+
+                                <!-- 용량 및 파일 수 표시 -->
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,4">
+                                    <TextBlock Text="{Binding SelectedNode.MemoryUsage}" Foreground="{DynamicResource TextMutedBrush}"
+                                               FontFamily="Consolas" FontSize="9"/>
+                                    <TextBlock Text="  |  " Foreground="{DynamicResource TextMutedBrush}" FontSize="9"/>
+                                    <TextBlock Text="{Binding SelectedNode.SdFileCountText}" Foreground="{DynamicResource AccentGreenBrush}"
+                                               FontFamily="Consolas" FontSize="9"/>
+                                </StackPanel>
+
+                                <!-- 파일 목록 (ListBox) -->
+                                <TextBlock Text="📁 파일 목록" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           FontSize="10" Margin="0,0,0,2"/>
+                                <Border Background="#1A1A2E" BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="1" CornerRadius="3" MaxHeight="150">
+                                    <ListBox ItemsSource="{Binding SelectedNode.SdFileEntries}"
+                                             SelectedItem="{Binding SelectedNode.SelectedSdFile, Mode=TwoWay}"
+                                             Background="Transparent" BorderThickness="0"
+                                             Foreground="#CCDDFF" FontFamily="Consolas" FontSize="10"
+                                             ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="2,1">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="20"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{Binding Icon}" FontSize="11"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding FileName}" Foreground="#EEEEFF"
+                                                               FontFamily="Consolas" FontSize="10" Margin="2,0"/>
+                                                    <TextBlock Grid.Column="2" Text="{Binding FileSize}" Foreground="#88AACC"
+                                                               FontFamily="Consolas" FontSize="9" Margin="8,0,4,0"
+                                                               VerticalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="3" Text="{Binding ModifiedTime}" Foreground="#667788"
+                                                               FontFamily="Consolas" FontSize="8" VerticalAlignment="Center"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                        <ListBox.ItemContainerStyle>
+                                            <Style TargetType="ListBoxItem">
+                                                <Setter Property="Padding" Value="2,1"/>
+                                                <Setter Property="Background" Value="Transparent"/>
+                                                <Setter Property="Foreground" Value="#CCDDFF"/>
+                                                <Style.Triggers>
+                                                    <Trigger Property="IsSelected" Value="True">
+                                                        <Setter Property="Background" Value="#2A3A5A"/>
+                                                    </Trigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Background" Value="#1E2E4E"/>
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ListBox.ItemContainerStyle>
+                                    </ListBox>
+                                </Border>
+
+                                <!-- 선택된 파일 내용 뷰어 -->
+                                <TextBlock Text="📋 파일 내용" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           FontSize="10" Margin="0,6,0,2"/>
+                                <Border Background="#1A1A2E" BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="1" CornerRadius="3" Padding="4" MaxHeight="250">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Auto">
+                                        <TextBlock Text="{Binding SelectedNode.SdFileContent}"
+                                                   FontFamily="Consolas" FontSize="10"
+                                                   Foreground="#00FF88" TextWrapping="NoWrap">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SelectedNode.SdFileContent}" Value="">
+                                                            <Setter Property="Text" Value="(파일을 선택하세요)"/>
+                                                            <Setter Property="Foreground" Value="#556677"/>
+                                                            <Setter Property="FontStyle" Value="Italic"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </ScrollViewer>
+                                </Border>
+                            </StackPanel>
+
+                            <Separator Background="{DynamicResource BorderBrush}" Margin="0,8"/>
+
+                            <!-- Input ports -->
+                            <TextBlock Text="Inputs" Foreground="{DynamicResource AccentGreenBrush}"
+                                       FontSize="11" FontWeight="SemiBold" Margin="0,4"/>
+                            <ItemsControl ItemsSource="{Binding SelectedNode.Input}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" Margin="4,1">
+                                            <Ellipse Width="6" Height="6"
+                                                     Fill="{DynamicResource AccentGreenBrush}" Margin="0,0,4,0"/>
+                                            <TextBlock Text="{Binding Title}"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10"/>
+                                            <TextBlock Text="{Binding PortType, StringFormat=' ({0})'}"
+                                                       Foreground="{DynamicResource TextMutedBrush}" FontSize="10"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- Output ports -->
+                            <TextBlock Text="Outputs" Foreground="{DynamicResource AccentOrangeBrush}"
+                                       FontSize="11" FontWeight="SemiBold" Margin="0,8,0,4"/>
+                            <ItemsControl ItemsSource="{Binding SelectedNode.Output}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" Margin="4,1">
+                                            <Ellipse Width="6" Height="6"
+                                                     Fill="{DynamicResource AccentOrangeBrush}" Margin="0,0,4,0"/>
+                                            <TextBlock Text="{Binding Title}"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10"/>
+                                            <TextBlock Text="{Binding PortType, StringFormat=' ({0})'}"
+                                                       Foreground="{DynamicResource TextMutedBrush}" FontSize="10"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

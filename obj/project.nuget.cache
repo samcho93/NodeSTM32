@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "dgSpecHash": "C1r0EiezKI0=",
+  "success": true,
+  "projectFilePath": "D:\\Work\\CSharp\\nodeSTM32\\NodeSTM32\\NodeSTM32.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\조영준\\.nuget\\packages\\communitytoolkit.mvvm\\8.4.0\\communitytoolkit.mvvm.8.4.0.nupkg.sha512",
+    "C:\\Users\\조영준\\.nuget\\packages\\microsoft.extensions.dependencyinjection.abstractions\\8.0.2\\microsoft.extensions.dependencyinjection.abstractions.8.0.2.nupkg.sha512",
+    "C:\\Users\\조영준\\.nuget\\packages\\microsoft.extensions.logging.abstractions\\8.0.3\\microsoft.extensions.logging.abstractions.8.0.3.nupkg.sha512",
+    "C:\\Users\\조영준\\.nuget\\packages\\nodify\\7.2.0\\nodify.7.2.0.nupkg.sha512",
+    "C:\\Users\\조영준\\.nuget\\packages\\pdfsharp\\6.2.4\\pdfsharp.6.2.4.nupkg.sha512",
+    "C:\\Users\\조영준\\.nuget\\packages\\pdfsharp-migradoc\\6.2.4\\pdfsharp-migradoc.6.2.4.nupkg.sha512",
+    "C:\\Users\\조영준\\.nuget\\packages\\system.security.cryptography.pkcs\\8.0.1\\system.security.cryptography.pkcs.8.0.1.nupkg.sha512"
+  ],
+  "logs": []
+}

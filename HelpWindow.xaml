@@ -1,0 +1,404 @@
+<Window x:Class="NodeSTM32.HelpWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="NodeSTM32 - Help &amp; Tutorial"
+        Width="900" Height="700"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgPrimaryBrush}">
+
+    <TabControl Background="{DynamicResource BgPrimaryBrush}" BorderThickness="0">
+
+        <!-- Tab 1: 사용법 -->
+        <TabItem Header="사용법">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20">
+                <StackPanel Margin="20">
+                    <TextBlock Text="NodeSTM32 사용법" FontSize="22" FontWeight="Bold"
+                               Foreground="{DynamicResource AccentBlueBrush}" Margin="0,0,0,16"/>
+
+                    <!-- 1. 노드 추가 -->
+                    <TextBlock Text="1. 노드 추가" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,8,0,4"/>
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="12,0,0,8">
+                        <Run>왼쪽 Component 패널에서 원하는 노드를 더블클릭하거나 에디터 영역으로 드래그하여 노드를 추가합니다.</Run>
+                        <LineBreak/>
+                        <Run>MCU 탭에서 STM32 MCU를 선택하고, 내부기기 탭에서 펌웨어 노드를, 주변기기 탭에서 외부 장치를 추가할 수 있습니다.</Run>
+                    </TextBlock>
+
+                    <!-- 2. 포트 연결 -->
+                    <TextBlock Text="2. 포트 연결" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,8,0,4"/>
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="12,0,0,8">
+                        <Run>노드의 출력 포트(오른쪽)에서 다른 노드의 입력 포트(왼쪽)로 마우스를 드래그하여 연결합니다.</Run>
+                        <LineBreak/>
+                        <Run>연결 시 신호 타입(GPIO, UART_TX/RX, SPI, I2C 등)이 호환되어야 합니다.</Run>
+                        <LineBreak/>
+                        <Run>연결을 해제하려면 포트를 우클릭하거나 연결선을 클릭 후 Delete 키를 누릅니다.</Run>
+                    </TextBlock>
+
+                    <!-- 3. 속성 설정 -->
+                    <TextBlock Text="3. 속성 설정" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,8,0,4"/>
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="12,0,0,8">
+                        <Run>노드를 클릭하면 오른쪽 Properties 패널에서 속성을 설정할 수 있습니다.</Run>
+                        <LineBreak/>
+                        <Run>• STM32 노드: 클럭 소스(HSI/HSE/PLL), 주변기기 추가, GPIO 핀 모드 설정 등</Run>
+                        <LineBreak/>
+                        <Run>• 주변기기 노드: 각 장치별 고유 설정 (해상도, 주소, 속도 등)</Run>
+                    </TextBlock>
+
+                    <!-- 4. 코드 생성 -->
+                    <TextBlock Text="4. 코드 생성" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,8,0,4"/>
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="12,0,0,8">
+                        <Run>상단 툴바의 'Generate Code' 버튼을 클릭하면 HW 구성과 노드 펌웨어를 기반으로 C 코드가 자동 생성됩니다.</Run>
+                        <LineBreak/>
+                        <Run>생성된 코드는 'C 펌웨어' 탭에서 확인하고 편집할 수 있습니다.</Run>
+                    </TextBlock>
+
+                    <!-- 5. 컴파일 & 시뮬레이션 -->
+                    <TextBlock Text="5. 컴파일 &amp; 시뮬레이션" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,8,0,4"/>
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="12,0,0,8">
+                        <Run>'Compile' 버튼으로 코드를 컴파일하고, 'Simulate' 버튼으로 시뮬레이션을 실행합니다.</Run>
+                        <LineBreak/>
+                        <Run>Build Output에서 컴파일 결과를 확인할 수 있으며, 시뮬레이션 중 노드의 상태가 실시간으로 업데이트됩니다.</Run>
+                    </TextBlock>
+
+                    <!-- 6. 테마 변경 -->
+                    <TextBlock Text="6. 테마 변경" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,8,0,4"/>
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="12,0,0,8">
+                        <Run>툴바의 테마 버튼을 클릭하여 다크 모드와 라이트 모드를 전환할 수 있습니다.</Run>
+                    </TextBlock>
+
+                    <!-- 7. 노드 관리 -->
+                    <TextBlock Text="7. 노드 관리" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,8,0,4"/>
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="12,0,0,8">
+                        <Run>• 노드 헤더의 [X] 버튼 또는 'Delete Node' 버튼으로 노드를 삭제할 수 있습니다.</Run>
+                        <LineBreak/>
+                        <Run>• 노드 헤더의 [?] 버튼을 호버하면 해당 노드의 도움말이 표시됩니다.</Run>
+                        <LineBreak/>
+                        <Run>• 'Copy Code' 버튼으로 생성된 코드를 클립보드에 복사할 수 있습니다.</Run>
+                    </TextBlock>
+
+                    <!-- 8. 예제 불러오기 -->
+                    <TextBlock Text="8. 예제 불러오기" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,8,0,4"/>
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="12,0,0,8">
+                        <Run>• 상단 툴바의 'MCU 예제', '주변기기 예제', '에뮬레이터 예제' 메뉴에서 다양한 예제를 불러올 수 있습니다.</Run>
+                        <LineBreak/>
+                        <Run>• 예제를 불러오면 HW 구성 탭과 노드 펌웨어 탭에 노드가 자동 배치되고 연결됩니다.</Run>
+                        <LineBreak/>
+                        <Run>• MCU 예제: GPIO, UART/SPI, I2C/Timer, ADC/DAC/Plotter, 고급 기능 등 5종</Run>
+                        <LineBreak/>
+                        <Run>• 주변기기 예제: 28종 (LED, LCD, 모터, 센서, 메모리, 통신 등 개별 예제)</Run>
+                        <LineBreak/>
+                        <Run>• 에뮬레이터 예제: 시리얼, CAN/USB, LAN 등 3종</Run>
+                    </TextBlock>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <!-- Tab 2: Tutorial -->
+        <TabItem Header="Tutorial">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="20">
+                    <TextBlock Text="Tutorial - 단계별 실습" FontSize="22" FontWeight="Bold"
+                               Foreground="{DynamicResource AccentBlueBrush}" Margin="0,0,0,16"/>
+
+                    <!-- Tutorial 1: LED Blink -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}" CornerRadius="6" Padding="16" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="Tutorial 1: LED Blink (GPIO 출력)" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentGreenBrush}" Margin="0,0,0,8"/>
+                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" LineHeight="22">
+                                <Run FontWeight="SemiBold">Step 1:</Run><Run> MCU 탭에서 'STM32F103C8'를 더블클릭하여 MCU 노드를 추가합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 2:</Run><Run> 주변기기 탭 > 입출력 장치에서 'LED (단색)'를 더블클릭하여 LED 노드를 추가합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 3:</Run><Run> STM32 노드의 PA0(GPIO) 출력 포트를 LED 노드의 Anode 입력 포트에 연결합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 4:</Run><Run> Properties에서 PA0 핀을 Output 모드로 설정합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 5:</Run><Run> 내부기기 탭에서 main(), HAL_Init(), GPIO_Init(), while(1), GPIO_Toggle(), Delay() 노드를 추가합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 6:</Run><Run> 펌웨어 노드를 순서대로 연결합니다: main → HAL_Init → GPIO_Init → while(1) → GPIO_Toggle → Delay</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 7:</Run><Run> 'Generate Code' → 'Compile' → 'Simulate'로 LED 깜빡임을 확인합니다.</Run>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Tutorial 2: UART Communication -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}" CornerRadius="6" Padding="16" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="Tutorial 2: UART 시리얼 통신" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentGreenBrush}" Margin="0,0,0,8"/>
+                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" LineHeight="22">
+                                <Run FontWeight="SemiBold">Step 1:</Run><Run> STM32F103C8 MCU 노드를 추가합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 2:</Run><Run> Properties에서 'addPeripheral' > 'USART1'을 선택하여 UART 주변기기를 추가합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 3:</Run><Run> MCU 탭 > 시리얼 통신에서 '시리얼 모니터'를 추가합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 4:</Run><Run> STM32의 USART1_TX 포트를 시리얼 모니터의 RX 포트에 연결합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 5:</Run><Run> 내부기기 탭에서 UART_Init(), UART_Transmit() 펌웨어 노드를 추가합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 6:</Run><Run> main → HAL_Init → UART_Init → while(1) → UART_Transmit → Delay 순서로 연결합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 7:</Run><Run> 'Compile' → 'Simulate'로 시리얼 모니터에서 데이터 출력을 확인합니다.</Run>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Tutorial 3: Timer Interrupt -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}" CornerRadius="6" Padding="16" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="Tutorial 3: 타이머 인터럽트" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentGreenBrush}" Margin="0,0,0,8"/>
+                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" LineHeight="22">
+                                <Run FontWeight="SemiBold">Step 1:</Run><Run> STM32F103C8 MCU 노드를 추가합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 2:</Run><Run> Properties에서 'addPeripheral' > 'TIM2'를 선택합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 3:</Run><Run> LED 노드를 추가하고 PA0에 연결합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 4:</Run><Run> 내부기기 탭에서 Timer_Init(), NVIC_Config(), IRQ Handler 노드를 추가합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 5:</Run><Run> main → HAL_Init → Timer_Init → NVIC_Config → while(1) 순서로 메인 플로우를 구성합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 6:</Run><Run> IRQ Handler → GPIO_Toggle 로 인터럽트 핸들러를 구성합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 7:</Run><Run> Timer_Init 설정에서 주기를 1초로 설정합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 8:</Run><Run> 'Compile' → 'Simulate'로 1초 간격 LED 토글을 확인합니다.</Run>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Tutorial 4: ADC Sensor -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}" CornerRadius="6" Padding="16" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="Tutorial 4: ADC 센서 읽기" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentGreenBrush}" Margin="0,0,0,8"/>
+                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" LineHeight="22">
+                                <Run FontWeight="SemiBold">Step 1:</Run><Run> STM32F103C8 MCU 노드를 추가합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 2:</Run><Run> Properties에서 'addPeripheral' > 'ADC1'을 선택합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 3:</Run><Run> 주변기기 탭 > 센서에서 '온도 센서 (NTC)'를 추가합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 4:</Run><Run> 온도 센서의 출력을 STM32의 ADC1_IN 포트에 연결합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 5:</Run><Run> 시리얼 모니터를 추가하고 USART1_TX와 연결합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 6:</Run><Run> 펌웨어: main → Init → while(1) → ADC_Read → UART_Transmit → Delay</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 7:</Run><Run> 'Simulate'로 센서 값이 시리얼 모니터에 출력되는 것을 확인합니다.</Run>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Tutorial 5: I2C Display -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}" CornerRadius="6" Padding="16" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="Tutorial 5: I2C OLED 디스플레이" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentGreenBrush}" Margin="0,0,0,8"/>
+                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" LineHeight="22">
+                                <Run FontWeight="SemiBold">Step 1:</Run><Run> STM32F103C8 MCU 노드를 추가합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 2:</Run><Run> 'addPeripheral' > 'I2C1'을 선택합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 3:</Run><Run> 주변기기 탭 > 디스플레이에서 'SSD1306 OLED'를 추가합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 4:</Run><Run> STM32의 I2C1_SCL/SDA를 SSD1306의 SCL/SDA에 연결합니다.</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 5:</Run><Run> 펌웨어: main → Init → I2C_Init → SSD1306_Init → while(1) → SSD1306_WriteString → Delay</Run><LineBreak/>
+                                <Run FontWeight="SemiBold">Step 6:</Run><Run> 'Simulate'로 OLED에 텍스트가 표시되는 것을 확인합니다.</Run>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <!-- Tab 3: 기술스택 -->
+        <TabItem Header="기술스택">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="20">
+                    <TextBlock Text="기술 스택" FontSize="22" FontWeight="Bold"
+                               Foreground="{DynamicResource AccentBlueBrush}" Margin="0,0,0,16"/>
+
+                    <!-- 프레임워크 -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}" CornerRadius="6" Padding="16" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="프레임워크 &amp; 런타임" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentOrangeBrush}" Margin="0,0,0,6"/>
+                            <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" LineHeight="22">
+                                <Run>• .NET 9.0 (net9.0-windows) — Microsoft의 최신 크로스플랫폼 런타임</Run><LineBreak/>
+                                <Run>• WPF (Windows Presentation Foundation) — 데스크톱 UI 프레임워크</Run><LineBreak/>
+                                <Run>• C# 12 — 최신 C# 언어 기능 활용</Run>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 주요 라이브러리 -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}" CornerRadius="6" Padding="16" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="주요 라이브러리" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentOrangeBrush}" Margin="0,0,0,6"/>
+                            <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" LineHeight="22">
+                                <Run>• Nodify 7.2.0 — WPF 노드 에디터 라이브러리 (NodifyEditor, Node, NodeInput/Output)</Run><LineBreak/>
+                                <Run>• CommunityToolkit.Mvvm 8.4.0 — MVVM 패턴 지원 (ObservableObject, RelayCommand)</Run><LineBreak/>
+                                <Run>• PdfSharp-MigraDoc 6.2.4 — PDF 문서 생성 라이브러리</Run>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 아키텍처 패턴 -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}" CornerRadius="6" Padding="16" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="아키텍처 패턴" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentOrangeBrush}" Margin="0,0,0,6"/>
+                            <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" LineHeight="22">
+                                <Run>• MVVM (Model-View-ViewModel) — 데이터 바인딩 기반 UI 패턴</Run><LineBreak/>
+                                <Run>• 노드 기반 비주얼 프로그래밍 — 그래프 이론 기반 연결 모델</Run><LineBreak/>
+                                <Run>• HAL (Hardware Abstraction Layer) — STM32 하드웨어 추상화 계층</Run><LineBreak/>
+                                <Run>• 코드 생성 패턴 — 비주얼 노드 → C 소스코드 변환</Run>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 지원 MCU -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}" CornerRadius="6" Padding="16" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="지원 MCU" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentOrangeBrush}" Margin="0,0,0,6"/>
+                            <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" LineHeight="22">
+                                <Run>• STM32F0 시리즈: F030F4 (Cortex-M0, 16KB Flash)</Run><LineBreak/>
+                                <Run>• STM32F1 시리즈: F103C8, F103RB (Cortex-M3, 64~128KB Flash)</Run><LineBreak/>
+                                <Run>• STM32F2 시리즈: F207ZG (Cortex-M3, 1024KB Flash)</Run><LineBreak/>
+                                <Run>• STM32F3 시리즈: F303RE (Cortex-M4F, 512KB Flash)</Run><LineBreak/>
+                                <Run>• STM32F4 시리즈: F401RE, F407VG, F411CE (Cortex-M4F, 256~1024KB Flash)</Run><LineBreak/>
+                                <Run>• STM32G4 시리즈: G431KB (Cortex-M4F, 128KB Flash)</Run><LineBreak/>
+                                <Run>• STM32L0 시리즈: L072CZ (Cortex-M0+, 192KB Flash, 저전력)</Run><LineBreak/>
+                                <Run>• STM32L4 시리즈: L476RG (Cortex-M4F, 1024KB Flash, 저전력)</Run><LineBreak/>
+                                <Run>• STM32H7 시리즈: H743ZI (Cortex-M7, 2048KB Flash, 고성능)</Run>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 지원 주변기기 -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}" CornerRadius="6" Padding="16" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="지원 주변기기" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentOrangeBrush}" Margin="0,0,0,6"/>
+                            <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" LineHeight="22">
+                                <Run>• 입출력: LED (단색/RGB), 스위치 (푸시/토글/DIP), 버저, 릴레이, FND, 키패드</Run><LineBreak/>
+                                <Run>• 디스플레이: LCD 16x2, SSD1306 OLED, ST7735 TFT</Run><LineBreak/>
+                                <Run>• 모터: DC 모터, 서보 모터, 스테퍼 모터, L298N 드라이버</Run><LineBreak/>
+                                <Run>• 메모리: EEPROM (AT24C256), Flash (W25Q128), SD Card (SPI)</Run><LineBreak/>
+                                <Run>• 센서: 온도(DHT11), 거리(HC-SR04), 가속도/자이로(MPU6050), 가변저항</Run><LineBreak/>
+                                <Run>• 통신: UART-USB 변환기, Bluetooth (HC-05)</Run><LineBreak/>
+                                <Run>• 클럭: 외부 오실레이터 (X-TAL, OSC, 32.768kHz)</Run><LineBreak/>
+                                <Run>• 에뮬레이터: 시리얼 모니터/플로터, CAN Bus, USB, Ethernet/TCP/MQTT</Run>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <!-- Tab 4: 프로그램 구조 -->
+        <TabItem Header="프로그램 구조">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="20">
+                    <TextBlock Text="프로그램 구조" FontSize="22" FontWeight="Bold"
+                               Foreground="{DynamicResource AccentBlueBrush}" Margin="0,0,0,16"/>
+
+                    <!-- 프로젝트 디렉토리 구조 -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}" CornerRadius="6" Padding="16" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="프로젝트 디렉토리 구조" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentOrangeBrush}" Margin="0,0,0,6"/>
+                            <TextBlock xml:space="preserve" Foreground="{DynamicResource CodeEditorFgBrush}" FontFamily="Consolas" FontSize="11"
+                                       Background="{DynamicResource CodeEditorBgBrush}" Padding="12">NodeSTM32/
+  App.xaml                     — 애플리케이션 진입점, 테마 로딩
+  MainWindow.xaml              — 메인 UI (에디터, 팔레트, 속성 패널)
+  HelpWindow.xaml              — 도움말 윈도우
+  ViewModels/
+    MainViewModel.cs           — 메인 로직, 커맨드, 컴포넌트 라이브러리
+    EditorViewModel.cs         — 노드 에디터 (노드/연결 관리)
+    NodeViewModel.cs           — 노드 기본 클래스 (포트, 속성)
+    STM32NodeViewModel.cs      — MCU 노드 (클럭, GPIO, 주변기기)
+    FirmwareNodeViewModel.cs   — 60+ 펌웨어 노드 타입
+    PeripheralNodeViewModel.cs — 외부 주변기기 노드 (프리뷰)
+    ConnectorViewModel.cs      — 포트/커넥터
+    ConnectionViewModel.cs     — 노드 간 연결
+  Models/
+    MCU/                       — STM32 모델 (Info, Pin, Clock)
+    Peripherals/               — 주변기기 모델 (Info, Port, Property)
+  Data/
+    STM32Database.cs           — 12종 MCU 데이터베이스
+    PeripheralDatabase.cs      — 50+ 주변기기 데이터베이스
+  CodeGen/
+    HalCodeGenerator.cs        — C 코드 생성기
+  Themes/
+    ThemeManager.cs            — 다크/라이트 테마 전환
+    DarkTheme.xaml             — 다크 테마 색상
+    LightTheme.xaml            — 라이트 테마 색상
+    SharedStyles.xaml          — 공유 스타일 (DynamicResource)
+  Docs/
+    TutorialPdfGenerator.cs    — PDF 학습교재 생성기
+  Converters/                  — WPF 값 변환기</TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- MVVM 데이터 흐름 -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}" CornerRadius="6" Padding="16" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="MVVM 데이터 흐름" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentOrangeBrush}" Margin="0,0,0,6"/>
+                            <TextBlock xml:space="preserve" Foreground="{DynamicResource CodeEditorFgBrush}" FontFamily="Consolas" FontSize="11"
+                                       Background="{DynamicResource CodeEditorBgBrush}" Padding="12">[View: MainWindow.xaml]
+    ├─ DataBinding ──▶ [ViewModel: MainViewModel]
+    │                       ├─ HardwareEditor (EditorViewModel)
+    │                       │    ├─ Nodes (STM32/Peripheral/Firmware)
+    │                       │    └─ Connections
+    │                       ├─ FirmwareEditor (EditorViewModel)
+    │                       ├─ ComponentGroups (라이브러리)
+    │                       └─ SelectedNode (속성 패널)
+    │
+    ├─ Commands ──▶ [ViewModel]
+    │   AddComponent, GenerateCode, Compile,
+    │   Simulate, ToggleTheme, OpenHelp
+    │
+    └─ [Model Layer]
+        ├─ STM32Database (MCU 데이터)
+        ├─ PeripheralDatabase (주변기기 데이터)
+        ├─ STM32Info, PeripheralInfo (모델 클래스)
+        └─ HalCodeGenerator (코드 생성)</TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 노드 계층 구조 -->
+                    <Border Background="{DynamicResource BgSecondaryBrush}" CornerRadius="6" Padding="16" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="노드 계층 구조" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentOrangeBrush}" Margin="0,0,0,6"/>
+                            <TextBlock xml:space="preserve" Foreground="{DynamicResource CodeEditorFgBrush}" FontFamily="Consolas" FontSize="11"
+                                       Background="{DynamicResource CodeEditorBgBrush}" Padding="12">NodeViewModel (기본)
+  ├─ Title, Subtitle, HelpText
+  ├─ Input[]  (ConnectorViewModel)
+  ├─ Output[] (ConnectorViewModel)
+  ├─ Properties (ObservableDictionary)
+  │
+  ├─ STM32NodeViewModel
+  │    ├─ ClockConfig (HSI/HSE/PLL)
+  │    ├─ GpioPinConfigs (핀별 설정)
+  │    ├─ PeripheralBadges (활성 주변기기)
+  │    └─ AddPeripheral / RemovePeripheral
+  │
+  ├─ PeripheralNodeViewModel
+  │    ├─ PreviewType (led/display/motor/sensor...)
+  │    ├─ LED/Display/Motor/Sensor 프리뷰 속성
+  │    └─ Emulator 프리뷰 속성
+  │
+  └─ FirmwareNodeViewModel
+       ├─ FwType (60+ 타입)
+       └─ 흐름 제어, GPIO, UART, SPI, Timer 등</TextBlock>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <!-- Tab 5: 학습교재 (PDF) -->
+        <TabItem Header="학습교재">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" Background="{DynamicResource BgSecondaryBrush}" Padding="8">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="PDF 생성" Style="{StaticResource AccentButton}"
+                                Click="GeneratePdf_Click" Margin="4,0,0,0"/>
+                        <TextBlock Text="학습교재 PDF" Foreground="{DynamicResource AccentBlueBrush}"
+                                   FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Border>
+                <WebBrowser x:Name="PdfViewer"/>
+            </DockPanel>
+        </TabItem>
+    </TabControl>
+</Window>

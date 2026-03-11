@@ -1,0 +1,16 @@
+<Application x:Class="NodeSTM32.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:NodeSTM32"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Index 0: Theme (swapped at runtime by ThemeManager) -->
+                <ResourceDictionary Source="Themes/DarkTheme.xaml"/>
+                <!-- Index 1: Shared styles (uses DynamicResource to theme brushes) -->
+                <ResourceDictionary Source="Themes/SharedStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
